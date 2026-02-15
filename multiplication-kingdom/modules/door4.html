@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ממלכת הכפל - מאזניים ⚖️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Fredoka+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* Door 4 Specific Styles */
+    .scale-area {
+      background: var(--color-card);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 1.5rem;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .question-display {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .question-text {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      color: var(--color-text-light);
+      margin-bottom: 0.5rem;
+    }
+
+    .question-level {
+      font-size: 0.85rem;
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+
+    /* Scale Visual */
+    .scale-visual {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 1.5rem 0 2rem;
+      position: relative;
+    }
+
+    .scale-beam-container {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      height: 200px;
+    }
+
+    /* Triangle base */
+    .scale-base {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 40px solid transparent;
+      border-right: 40px solid transparent;
+      border-bottom: 50px solid var(--color-primary);
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+
+    /* The beam */
+    .scale-beam {
+      position: absolute;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80%;
+      height: 8px;
+      background: linear-gradient(to left, var(--color-primary), var(--color-primary-light));
+      border-radius: 4px;
+      transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center center;
+    }
+
+    .scale-beam.tilt-right {
+      transform: translateX(-50%) rotate(8deg);
+    }
+
+    .scale-beam.tilt-left {
+      transform: translateX(-50%) rotate(-8deg);
+    }
+
+    .scale-beam.balanced {
+      transform: translateX(-50%) rotate(0deg);
+    }
+
+    /* Pans */
+    .scale-pan {
+      position: absolute;
+      top: 0;
+      width: 130px;
+      text-align: center;
+      transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .scale-pan-left {
+      right: 5%;
+    }
+
+    .scale-pan-right {
+      left: 5%;
+    }
+
+    .pan-rope {
+      width: 2px;
+      height: 40px;
+      background: var(--color-primary-light);
+      margin: 0 auto;
+    }
+
+    .pan-plate {
+      background: linear-gradient(135deg, #f5f5f5, #e0e0e0);
+      border-radius: 0 0 50% 50%;
+      padding: 1rem 0.5rem;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      border: 2px solid #ddd;
+    }
+
+    .pan-value {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      color: var(--color-primary);
+    }
+
+    .pan-expression {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      color: var(--color-text);
+      direction: ltr;
+    }
+
+    .pan-unknown {
+      display: inline-block;
+      width: 50px;
+      height: 40px;
+      background: var(--color-primary-light);
+      border-radius: var(--radius-sm);
+      color: var(--color-text-white);
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      line-height: 40px;
+      text-align: center;
+      animation: pop 0.5s ease;
+    }
+
+    /* Answer Section */
+    .answer-section {
+      background: var(--color-card);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+      animation: slideUp 0.5s ease 0.2s both;
+    }
+
+    .answer-label {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+      color: var(--color-text);
+    }
+
+    .answer-options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .answer-btn {
+      padding: 1rem;
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      border: 3px solid var(--color-bg-dark);
+      border-radius: var(--radius-md);
+      background: var(--color-card);
+      color: var(--color-text);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .answer-btn:hover {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+      color: var(--color-text-white);
+      transform: scale(1.05);
+    }
+
+    .answer-btn.correct {
+      background: var(--color-correct);
+      border-color: var(--color-correct);
+      color: var(--color-text-white);
+      animation: correctPulse 0.5s ease;
+    }
+
+    .answer-btn.wrong {
+      background: var(--color-wrong);
+      border-color: var(--color-wrong);
+      color: var(--color-text-white);
+      animation: wrongShake 0.5s ease;
+    }
+
+    .answer-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    /* Feedback message */
+    .feedback-message {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      min-height: 2rem;
+      margin-top: 0.5rem;
+      transition: all var(--transition-fast);
+    }
+
+    .feedback-message.correct-msg {
+      color: var(--color-correct);
+    }
+
+    .feedback-message.wrong-msg {
+      color: var(--color-wrong);
+    }
+
+    /* Progress bar */
+    .progress-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .progress-bar-container {
+      background: var(--color-bg-dark);
+      border-radius: 20px;
+      height: 12px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+      border-radius: 20px;
+      transition: width 0.5s ease;
+    }
+
+    .progress-text {
+      font-size: 0.9rem;
+      color: var(--color-text-light);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Streak indicator */
+    .streak-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      margin-top: 0.5rem;
+      font-size: 1.2rem;
+      min-height: 1.5rem;
+    }
+
+    .streak-fire {
+      animation: crownBounce 0.5s ease;
+    }
+
+    @media (max-width: 600px) {
+      .answer-options {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .scale-beam-container {
+        height: 180px;
+      }
+
+      .pan-value {
+        font-size: 1.4rem;
+      }
+
+      .pan-expression {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+
+    <!-- Game Header -->
+    <div class="game-header">
+      <a href="../index.html" class="back-btn">→ חזרה לממלכה</a>
+      <h2 class="game-title">⚖️ מאזניים</h2>
+      <div class="game-score">
+        <span>⭐</span>
+        <span id="score">0</span>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-section">
+      <div class="progress-text">
+        <span id="progress-label">שאלה 1 מתוך 10</span>
+        <span id="level-label">רמה: קל</span>
+      </div>
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progress-bar" style="width: 0%"></div>
+      </div>
+      <div class="streak-indicator" id="streak-indicator"></div>
+    </div>
+
+    <!-- Scale Area -->
+    <div class="scale-area">
+      <div class="question-display">
+        <div class="question-text" id="question-text">אזנו את המאזניים!</div>
+        <div class="question-level" id="question-hint"></div>
+      </div>
+
+      <!-- Scale Visual -->
+      <div class="scale-visual">
+        <div class="scale-beam-container">
+          <div class="scale-beam tilt-right" id="scale-beam">
+            <!-- Left pan (known value) -->
+            <div class="scale-pan scale-pan-left">
+              <div class="pan-rope"></div>
+              <div class="pan-plate">
+                <span class="pan-value" id="pan-left-value">?</span>
+              </div>
+            </div>
+            <!-- Right pan (expression) -->
+            <div class="scale-pan scale-pan-right">
+              <div class="pan-rope"></div>
+              <div class="pan-plate">
+                <span class="pan-expression" id="pan-right-value">? × ?</span>
+              </div>
+            </div>
+          </div>
+          <div class="scale-base"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Answer Section -->
+    <div class="answer-section">
+      <div class="answer-label">בחרו את התשובה הנכונה:</div>
+      <div class="answer-options" id="answer-options"></div>
+      <div class="feedback-message" id="feedback-message"></div>
+    </div>
+
+  </div>
+
+  <!-- Completion Modal -->
+  <div class="modal-overlay" id="completion-modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-icon">🎉</div>
+      <h2 class="modal-title" id="modal-title">כל הכבוד!</h2>
+      <p class="modal-text" id="modal-text">סיימתם את כל השאלות!</p>
+      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <button class="btn btn-primary" onclick="restartGame()">🔄 שחקו שוב</button>
+        <a href="../index.html" class="btn btn-success">🏠 חזרה לממלכה</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="door4.js"></script>
+
+</body>
+</html>

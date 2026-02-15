@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ממלכת הכפל</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Fredoka+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="kingdom-header">
+    <span class="crown-icon">👑</span>
+    <h1 class="kingdom-title">ממלכת הכפל</h1>
+    <p class="kingdom-subtitle">בחרו דלת והתחילו את ההרפתקה!</p>
+  </header>
+
+  <!-- Score Bar -->
+  <div class="score-bar">
+    <div class="score-item">
+      <span class="icon">⭐</span>
+      <span>ניקוד:</span>
+      <span class="score-value" id="total-score">0</span>
+    </div>
+    <div class="score-item">
+      <span class="icon">🏆</span>
+      <span>דלתות שהושלמו:</span>
+      <span class="score-value" id="doors-completed">0</span>
+      <span>/ 9</span>
+    </div>
+  </div>
+
+  <!-- Doors Grid -->
+  <main class="doors-grid">
+
+    <!-- Door 1: Groups (Apples) -->
+    <a href="modules/door1.html" class="door-card locked" data-door="1">
+      <div class="door-number">דלת 1</div>
+      <div class="door-icon">🍎</div>
+      <div class="door-title">קבוצות</div>
+      <div class="door-desc">חלקו תפוחים לקבוצות שוות ולמדו כפל!</div>
+      <span class="door-status coming-soon">🔒 בקרוב</span>
+    </a>
+
+    <!-- Door 2: Area (Rectangles) -->
+    <a href="modules/door2.html" class="door-card locked" data-door="2">
+      <div class="door-number">דלת 2</div>
+      <div class="door-icon">📐</div>
+      <div class="door-title">שטח מלבנים</div>
+      <div class="door-desc">חשבו שטחים של מלבנים צבעוניים!</div>
+      <span class="door-status coming-soon">🔒 בקרוב</span>
+    </a>
+
+    <!-- Door 3: Number Line (Jumps) -->
+    <a href="modules/door3.html" class="door-card locked" data-door="3">
+      <div class="door-number">דלת 3</div>
+      <div class="door-icon">🐸</div>
+      <div class="door-title">ציר המספרים</div>
+      <div class="door-desc">קפצו על ציר המספרים ומצאו את התוצאה!</div>
+      <span class="door-status coming-soon">🔒 בקרוב</span>
+    </a>
+
+    <!-- Door 4: Scales (Balance) - ACTIVE -->
+    <a href="modules/door4.html" class="door-card" data-door="4">
+      <div class="door-number">דלת 4</div>
+      <div class="door-icon">⚖️</div>
+      <div class="door-title">מאזניים</div>
+      <div class="door-desc">אזנו את המאזניים ומצאו את המספר החסר!</div>
+      <span class="door-status ready">✅ זמין לשחק!</span>
+    </a>
+
+    <!-- Door 5: Arrays (Soldiers) -->
+    <a href="modules/door5.html" class="door-card locked" data-door="5">
+      <div class="door-number">דלת 5</div>
+      <div class="door-icon">💂</div>
+      <div class="door-title">מערכים</div>
+      <div class="door-desc">סדרו חיילים בשורות וטורים!</div>
+      <span class="door-status coming-soon">🔒 בקרוב</span>
+    </a>
+
+    <!-- Door 6: Missing Factor (Detective) -->
+    <a href="modules/door6.html" class="door-card locked" data-door="6">
+      <div class="door-number">דלת 6</div>
+      <div class="door-icon">🔍</div>
+      <div class="door-title">הבלש</div>
+      <div class="door-desc">מצאו את הגורם החסר כמו בלש אמיתי!</div>
+      <span class="door-status coming-soon">🔒 בקרוב</span>
+    </a>
+
+    <!-- Door 7: Shop (Money) -->
+    <a href="modules/door7.html" class="door-card locked" data-door="7">
+      <div class="door-number">דלת 7</div>
+      <div class="door-icon">🛒</div>
+      <div class="door-title">חנות</div>
+      <div class="door-desc">קנו מוצרים וחשבו כמה לשלם!</div>
+      <span class="door-status coming-soon">🔒 בקרוב</span>
+    </a>
+
+    <!-- Door 8: Speed Race -->
+    <a href="modules/door8.html" class="door-card locked" data-door="8">
+      <div class="door-number">דלת 8</div>
+      <div class="door-icon">🏎️</div>
+      <div class="door-title">מרוץ מהירות</div>
+      <div class="door-desc">ענו מהר ככל שתוכלו ושברו שיאים!</div>
+      <span class="door-status coming-soon">🔒 בקרוב</span>
+    </a>
+
+    <!-- Door 9: Boss Tournament -->
+    <a href="modules/door9.html" class="door-card locked" data-door="9">
+      <div class="door-number">דלת 9</div>
+      <div class="door-icon">🐉</div>
+      <div class="door-title">טורניר הבוס</div>
+      <div class="door-desc">התמודדו מול הבוס הגדול בכל הנושאים!</div>
+      <span class="door-status coming-soon">🔒 בקרוב</span>
+    </a>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="kingdom-footer">
+    <p>ממלכת הכפל 👑 ללמוד כפל בכיף!</p>
+  </footer>
+
+  <script>
+    // Load scores from localStorage
+    function loadProgress() {
+      const totalScore = localStorage.getItem('kingdom-total-score') || 0;
+      const doorsCompleted = localStorage.getItem('kingdom-doors-completed') || 0;
+      document.getElementById('total-score').textContent = totalScore;
+      document.getElementById('doors-completed').textContent = doorsCompleted;
+    }
+
+    // Prevent locked doors from navigating
+    document.querySelectorAll('.door-card.locked').forEach(card => {
+      card.addEventListener('click', (e) => {
+        e.preventDefault();
+        card.style.animation = 'wrongShake 0.5s ease';
+        setTimeout(() => card.style.animation = '', 500);
+      });
+    });
+
+    // Entrance animation
+    document.querySelectorAll('.door-card').forEach((card, i) => {
+      card.style.opacity = '0';
+      card.style.animation = `fadeIn 0.5s ease ${i * 0.08}s forwards`;
+    });
+
+    loadProgress();
+  </script>
+
+</body>
+</html>
