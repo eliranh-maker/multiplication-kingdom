@@ -59,7 +59,7 @@ export default function Analytics() {
         <KPICard icon={MessageSquare} label="שיחות השבוע" value={overview.total_conversations_week} color="text-blue-500" />
         <KPICard icon={MessageSquare} label="שיחות החודש" value={overview.total_conversations_month} color="text-indigo-500" />
         <KPICard icon={CheckSquare} label="משימות פתוחות" value={overview.total_open_tasks} color="text-orange-500" />
-        <KPICard icon={Users} label="סה\"כ לקוחות" value={overview.total_clients} color="text-green-500" />
+        <KPICard icon={Users} label={'סה"כ לקוחות'} value={overview.total_clients} color="text-green-500" />
         <KPICard icon={AlertTriangle} label="לקוחות בסיכון" value={overview.clients_at_risk} color="text-red-500" />
       </div>
 
