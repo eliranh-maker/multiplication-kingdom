@@ -18,16 +18,6 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # Create enum types
-    op.execute("CREATE TYPE userrole AS ENUM ('admin', 'accountant')")
-    op.execute("CREATE TYPE conversationstatus AS ENUM ('active', 'closed', 'analyzed')")
-    op.execute("CREATE TYPE sentiment AS ENUM ('positive', 'neutral', 'negative', 'urgent')")
-    op.execute("CREATE TYPE messagedirection AS ENUM ('inbound', 'outbound')")
-    op.execute("CREATE TYPE messagetype AS ENUM ('text', 'voice', 'image', 'document')")
-    op.execute("CREATE TYPE transcriptionstatus AS ENUM ('pending', 'done', 'failed')")
-    op.execute("CREATE TYPE taskpriority AS ENUM ('low', 'medium', 'high', 'urgent')")
-    op.execute("CREATE TYPE taskstatus AS ENUM ('open', 'in_progress', 'done')")
-
     # Users table
     op.create_table(
         "users",
@@ -35,7 +25,7 @@ def upgrade() -> None:
         sa.Column("email", sa.String(255), unique=True, nullable=False),
         sa.Column("full_name", sa.String(255), nullable=False),
         sa.Column("password_hash", sa.String(255), nullable=False),
-        sa.Column("role", sa.Enum("admin", "accountant", name="userrole", create_type=False), nullable=False, server_default="accountant"),
+        sa.Column("role", sa.Enum("admin", "accountant", name="userrole"), nullable=False, server_default="accountant"),
         sa.Column("is_active", sa.Boolean, nullable=False, server_default=sa.text("true")),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
     )
@@ -60,12 +50,12 @@ def upgrade() -> None:
         "conversations",
         sa.Column("id", UUID(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
         sa.Column("client_id", UUID(as_uuid=True), sa.ForeignKey("clients.id"), nullable=False),
-        sa.Column("status", sa.Enum("active", "closed", "analyzed", name="conversationstatus", create_type=False), nullable=False, server_default="active"),
+        sa.Column("status", sa.Enum("active", "closed", "analyzed", name="conversationstatus", create_type=True), nullable=False, server_default="active"),
         sa.Column("started_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
         sa.Column("last_message_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
         sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("summary", sa.Text, nullable=True),
-        sa.Column("sentiment", sa.Enum("positive", "neutral", "negative", "urgent", name="sentiment", create_type=False), nullable=True),
+        sa.Column("sentiment", sa.Enum("positive", "neutral", "negative", "urgent", name="sentiment", create_type=True), nullable=True),
         sa.Column("category", sa.String(100), nullable=True),
         sa.Column("ai_raw_response", JSONB, nullable=True),
         sa.Column("message_count", sa.Integer, nullable=False, server_default=sa.text("0")),
@@ -80,12 +70,12 @@ def upgrade() -> None:
         sa.Column("conversation_id", UUID(as_uuid=True), sa.ForeignKey("conversations.id"), nullable=False),
         sa.Column("client_id", UUID(as_uuid=True), sa.ForeignKey("clients.id"), nullable=False),
         sa.Column("wa_message_id", sa.String(100), unique=True, nullable=False),
-        sa.Column("direction", sa.Enum("inbound", "outbound", name="messagedirection", create_type=False), nullable=False),
-        sa.Column("message_type", sa.Enum("text", "voice", "image", "document", name="messagetype", create_type=False), nullable=False),
+        sa.Column("direction", sa.Enum("inbound", "outbound", name="messagedirection", create_type=True), nullable=False),
+        sa.Column("message_type", sa.Enum("text", "voice", "image", "document", name="messagetype", create_type=True), nullable=False),
         sa.Column("body", sa.Text, nullable=True),
         sa.Column("media_url", sa.String(500), nullable=True),
         sa.Column("transcription", sa.Text, nullable=True),
-        sa.Column("transcription_status", sa.Enum("pending", "done", "failed", name="transcriptionstatus", create_type=False), nullable=True),
+        sa.Column("transcription_status", sa.Enum("pending", "done", "failed", name="transcriptionstatus", create_type=True), nullable=True),
         sa.Column("timestamp", sa.DateTime(timezone=True), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
     )
@@ -100,8 +90,8 @@ def upgrade() -> None:
         sa.Column("assigned_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=True),
         sa.Column("title", sa.String(500), nullable=False),
         sa.Column("category", sa.String(100), nullable=True),
-        sa.Column("priority", sa.Enum("low", "medium", "high", "urgent", name="taskpriority", create_type=False), nullable=False, server_default="medium"),
-        sa.Column("status", sa.Enum("open", "in_progress", "done", name="taskstatus", create_type=False), nullable=False, server_default="open"),
+        sa.Column("priority", sa.Enum("low", "medium", "high", "urgent", name="taskpriority", create_type=True), nullable=False, server_default="medium"),
+        sa.Column("status", sa.Enum("open", "in_progress", "done", name="taskstatus", create_type=True), nullable=False, server_default="open"),
         sa.Column("due_date", sa.Date, nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),

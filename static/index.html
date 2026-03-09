@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1301 - Tax Reports System</title>
+    <style>
+        /* ============================================================
+           RESET & BASE
+           ============================================================ */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a2e;
+            direction: rtl;
+            line-height: 1.6;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* ============================================================
+           COLOR TOKENS
+           ============================================================ */
+        :root {
+            --bg-dark: #1a1a2e;
+            --bg-header: #16213e;
+            --primary: #42a5f5;
+            --primary-dark: #1e88e5;
+            --success: #4caf50;
+            --success-light: #e8f5e9;
+            --warning: #ff9800;
+            --warning-light: #fff3e0;
+            --danger: #f44336;
+            --danger-light: #ffebee;
+            --info: #42a5f5;
+            --info-light: #e3f2fd;
+            --border: #e0e0e0;
+            --bg-card: #ffffff;
+            --bg-page: #f0f2f5;
+            --text-primary: #1a1a2e;
+            --text-secondary: #546e7a;
+            --text-muted: #90a4ae;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+            --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        /* ============================================================
+           TOP HEADER BAR
+           ============================================================ */
+        .top-bar {
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-header) 100%);
+            color: white;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+            z-index: 100;
+        }
+        .top-bar h1 {
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+        .top-bar .steps-indicator {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .step-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85em;
+            font-weight: 700;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .step-dot.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 0 3px rgba(66,165,245,0.3);
+        }
+        .step-dot.completed {
+            background: var(--success);
+            color: white;
+        }
+        .step-dot.pending {
+            background: rgba(255,255,255,0.15);
+            color: rgba(255,255,255,0.5);
+        }
+        .step-connector {
+            width: 24px;
+            height: 2px;
+            background: rgba(255,255,255,0.2);
+        }
+        .step-connector.done {
+            background: var(--success);
+        }
+        .client-badge {
+            background: rgba(255,255,255,0.1);
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.85em;
+            display: none;
+        }
+
+        /* ============================================================
+           SCREEN CONTAINERS
+           ============================================================ */
+        .screen {
+            display: none;
+            height: calc(100vh - 56px);
+            overflow-y: auto;
+        }
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ============================================================
+           SCREEN 1: FOLDER SELECTION + CLIENT
+           ============================================================ */
+        .screen1-content {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+        .card h2 {
+            font-size: 1.15em;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e8eaf6;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card h2 .icon { font-size: 1.2em; }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .form-group {
+            flex: 1;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95em;
+            transition: border-color 0.2s;
+            direction: rtl;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(66,165,245,0.1);
+        }
+        .form-group input[type="number"] {
+            direction: ltr;
+            text-align: center;
+            width: 100px;
+        }
+
+        .folder-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .folder-row label {
+            min-width: 160px;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .folder-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9em;
+            direction: ltr;
+            background: white;
+        }
+        .folder-row input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: 600;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-secondary { background: #e0e0e0; color: var(--text-primary); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
+        .btn-lg {
+            padding: 14px 32px;
+            font-size: 1.05em;
+            border-radius: 10px;
+        }
+        .btn-skip {
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.8em;
+            text-decoration: underline;
+            padding: 4px 8px;
+        }
+
+        .folder-info {
+            display: none;
+            padding: 10px 14px;
+            background: var(--info-light);
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: var(--primary-dark);
+            margin-top: 8px;
+            border-right: 3px solid var(--primary);
+        }
+        .folder-info.visible { display: block; }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+
+        .start-btn-container {
+            text-align: center;
+            margin-top: 24px;
+        }
+
+        /* ============================================================
+           SCREEN 2: SCAN + RESULTS + DUPLICATES
+           ============================================================ */
+        .screen2-content {
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        /* Scan animation */
+        .scan-container {
+            padding: 24px;
+        }
+        .scan-progress {
+            margin-bottom: 20px;
+        }
+        .scan-progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .scan-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--success));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        .scan-status {
+            text-align: center;
+            margin-top: 8px;
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .scan-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .scan-list li {
+            padding: 8px 14px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            animation: fadeIn 0.3s ease;
+        }
+        .scan-list .scan-file-name { direction: ltr; text-align: right; }
+        .scan-list .scan-file-status {
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        .scan-file-status.processing { color: var(--primary); }
+        .scan-file-status.done { color: var(--success); }
+        .scan-file-status.warn { color: var(--warning); }
+        .scan-file-status.error { color: var(--danger); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Results table */
+        .results-container { display: none; }
+        .results-container.visible { display: block; }
+
+        .results-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .results-table th {
+            background: #f5f5f5;
+            padding: 10px 14px;
+            text-align: right;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.82em;
+            border-bottom: 2px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        .results-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+            font-size: 0.9em;
+        }
+        .results-table tbody tr {
+            transition: background 0.2s;
+        }
+        .results-table tbody tr:hover { background: #f5f7fa; }
+        .results-table tbody tr.row-ok { }
+        .results-table tbody tr.row-warn { background: #fffde7; }
+        .results-table tbody tr.row-error { background: #fff8f8; }
+        .results-table tbody tr.row-duplicate { background: #fff3e0; }
+
+        .conf-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .conf-bar-bg {
+            width: 50px;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .conf-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+        .conf-high { background: var(--success); }
+        .conf-mid { background: var(--warning); }
+        .conf-low { background: var(--danger); }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.78em;
+            font-weight: 600;
+        }
+        .badge-ok { background: #c8e6c9; color: #2e7d32; }
+        .badge-warn { background: #fff3e0; color: #e65100; }
+        .badge-error { background: #ffcdd2; color: #c62828; }
+        .badge-dup { background: #ffe0b2; color: #bf360c; }
+
+        .action-btns {
+            display: flex;
+            gap: 4px;
+        }
+        .action-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85em;
+            background: #f0f0f0;
+            transition: background 0.2s;
+        }
+        .action-btn:hover { background: #e0e0e0; }
+
+        .summary-bar {
+            display: flex;
+            gap: 16px;
+            padding: 14px 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin: 16px 0;
+            justify-content: center;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        .summary-bar .stat {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .summary-bar .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        .dot-ok { background: var(--success); }
+        .dot-warn { background: var(--warning); }
+        .dot-error { background: var(--danger); }
+
+        .issues-box {
+            padding: 14px 18px;
+            background: #fff8e1;
+            border-radius: 8px;
+            border-right: 4px solid var(--warning);
+            margin-bottom: 16px;
+        }
+        .issues-box h3 {
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            color: var(--warning);
+        }
+        .issues-box ul {
+            list-style: none;
+            font-size: 0.85em;
+        }
+        .issues-box ul li {
+            padding: 4px 0;
+            color: var(--text-secondary);
+        }
+        .issues-box ul li::before {
+            content: '\26A0';
+            margin-left: 6px;
+            color: var(--warning);
+        }
+
+        .screen2-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            padding: 16px 0;
+        }
+
+        /* ============================================================
+           MODAL
+           ============================================================ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open {
+            display: flex;
+        }
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+        }
+        .modal h2 {
+            font-size: 1.1em;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+        .dup-pair {
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+        .dup-pair-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 0.85em;
+        }
+        .dup-pair-files {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .dup-file-card {
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            text-align: center;
+        }
+        .dup-file-card:hover { border-color: var(--primary); }
+        .dup-file-card.selected { border-color: var(--primary); background: var(--info-light); }
+        .dup-file-card .file-icon {
+            font-size: 2em;
+            margin-bottom: 6px;
+        }
+        .dup-file-card .file-name {
+            font-size: 0.85em;
+            font-weight: 600;
+            direction: ltr;
+        }
+        .dup-file-card .file-meta {
+            font-size: 0.75em;
+            color: var(--text-muted);
+        }
+        .dup-radios {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .dup-radios label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.85em;
+            cursor: pointer;
+        }
+        .dup-recommendation {
+            text-align: center;
+            font-size: 0.8em;
+            color: var(--primary-dark);
+            font-weight: 600;
+            margin-top: 6px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-start;
+            margin-top: 16px;
+        }
+
+        /* ============================================================
+           SCREEN 3: 3-PANEL WORK SCREEN
+           ============================================================ */
+        .screen3-layout {
+            display: flex;
+            height: calc(100vh - 56px);
+            overflow: hidden;
+        }
+
+        /* Right panel - Document list */
+        .panel-right {
+            width: 28%;
+            min-width: 260px;
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+        .panel-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            background: #f8f9fa;
+        }
+        .panel-header h3 {
+            font-size: 0.95em;
+            margin-bottom: 8px;
+        }
+        .search-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85em;
+            margin-bottom: 8px;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .filter-select {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.82em;
+        }
+
+        .doc-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+        .doc-group {
+            margin-bottom: 8px;
+        }
+        .doc-group-header {
+            padding: 6px 10px;
+            font-size: 0.82em;
+            font-weight: 700;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .doc-group-header .group-icon {
+            font-size: 0.85em;
+        }
+        .doc-item {
+            padding: 10px 12px;
+            margin: 2px 0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85em;
+        }
+        .doc-item:hover { background: #f0f4ff; }
+        .doc-item.active {
+            background: var(--info-light);
+            border-right: 3px solid var(--primary);
+        }
+        .doc-item .doc-name {
+            font-weight: 500;
+            direction: ltr;
+            text-align: right;
+        }
+        .doc-item .doc-amount {
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            direction: ltr;
+        }
+        .doc-item.removed {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+
+        /* Middle panel - PDF + extracted data */
+        .panel-middle {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--border);
+            min-width: 0;
+        }
+        .pdf-viewer {
+            height: 45%;
+            background: #e8e8e8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            border-bottom: 1px solid var(--border);
+            position: relative;
+        }
+        .pdf-placeholder-icon {
+            font-size: 3em;
+            color: #bdbdbd;
+            margin-bottom: 8px;
+        }
+        .pdf-placeholder-text {
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }
+        .pdf-nav {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+        }
+        .pdf-nav .btn {
+            padding: 6px 14px;
+            font-size: 0.8em;
+        }
+
+        .extracted-data {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: white;
+        }
+        .extracted-data h3 {
+            font-size: 0.9em;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .extract-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .extract-table th {
+            text-align: right;
+            padding: 8px 10px;
+            font-size: 0.78em;
+            color: var(--text-secondary);
+            background: #f8f9fa;
+            border-bottom: 1px solid var(--border);
+        }
+        .extract-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 0.85em;
+        }
+        .extract-table input {
+            width: 120px;
+            padding: 6px 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: monospace;
+            text-align: left;
+            direction: ltr;
+            font-size: 0.9em;
+        }
+        .extract-table input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .extract-table tr.modified {
+            background: #fffde7 !important;
+        }
+        .extract-table tr.highlighted {
+            background: var(--info-light) !important;
+            transition: background 0.3s;
+        }
+        .learn-toast {
+            display: none;
+            padding: 8px 14px;
+            background: #fff8e1;
+            border-radius: 6px;
+            font-size: 0.82em;
+            color: #f57f17;
+            margin-top: 8px;
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+        .learn-toast.visible { display: block; }
+
+        .extract-section-code {
+            font-family: monospace;
+            background: #e8eaf6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 700;
+            color: #3f51b5;
+        }
+
+        /* Left panel - Form 1301 */
+        .panel-left {
+            width: 28%;
+            min-width: 260px;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+        .form1301-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+        .form1301-section {
+            margin-bottom: 6px;
+            border: 1px solid #f0f0f0;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        .form1301-section.highlight {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(66,165,245,0.2);
+        }
+        .form1301-header {
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .form1301-header:hover { background: #f8f9fa; }
+        .form1301-code {
+            font-family: monospace;
+            background: var(--bg-dark);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.78em;
+            font-weight: 700;
+        }
+        .form1301-name {
+            flex: 1;
+            margin: 0 10px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+        .form1301-amount {
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 0.9em;
+            direction: ltr;
+        }
+        .form1301-sources {
+            font-size: 0.75em;
+            color: var(--text-muted);
+        }
+        .form1301-detail {
+            display: none;
+            padding: 8px 14px 12px;
+            background: #f8f9fa;
+            font-size: 0.82em;
+        }
+        .form1301-detail.open { display: block; }
+        .form1301-detail ul {
+            list-style: none;
+        }
+        .form1301-detail li {
+            padding: 4px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+        .form1301-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .form1301-actions .btn {
+            padding: 4px 10px;
+            font-size: 0.75em;
+        }
+
+        .comparison-section {
+            border-top: 2px solid var(--border);
+            padding: 14px 16px;
+            background: #f8f9fa;
+        }
+        .comparison-section h3 {
+            font-size: 0.85em;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        .comp-card {
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 0.82em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .comp-change {
+            font-weight: 700;
+            font-size: 0.8em;
+            direction: ltr;
+        }
+        .comp-change.up { color: var(--success); }
+        .comp-change.new { color: var(--warning); }
+        .comp-alert-btn {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        /* ============================================================
+           SCREEN 4: FINAL SUMMARY
+           ============================================================ */
+        .screen4-content {
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+        .final-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .final-header h2 {
+            font-size: 1.4em;
+            color: var(--success);
+            border: none;
+            padding: 0;
+        }
+        .final-header p {
+            color: var(--text-secondary);
+            font-size: 0.95em;
+        }
+
+        .mapping-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85em;
+        }
+        .mapping-table th {
+            background: var(--bg-dark);
+            color: white;
+            padding: 10px 14px;
+            text-align: right;
+            font-weight: 600;
+            font-size: 0.82em;
+        }
+        .mapping-table td {
+            padding: 8px 14px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .mapping-table tbody tr:nth-child(even) { background: #f8f9fa; }
+        .mapping-table .sub-row td:first-child { padding-right: 40px; }
+        .mapping-table .doc-row td { font-weight: 600; }
+        .status-icon { font-size: 1em; }
+
+        .summary-totals {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .total-card {
+            padding: 16px;
+            background: white;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        .total-card .total-label {
+            font-size: 0.82em;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .total-card .total-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            font-family: monospace;
+            direction: ltr;
+            color: var(--text-primary);
+        }
+
+        .alerts-section {
+            margin: 20px 0;
+        }
+        .alert-item {
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9em;
+        }
+        .alert-red { background: var(--danger-light); border-right: 4px solid var(--danger); }
+        .alert-yellow { background: var(--warning-light); border-right: 4px solid var(--warning); }
+        .alert-green { background: var(--success-light); border-right: 4px solid var(--success); }
+        .alert-icon { font-size: 1.1em; }
+
+        .folder-tree {
+            padding: 16px;
+            background: #263238;
+            border-radius: 10px;
+            color: #b0bec5;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.85em;
+            direction: ltr;
+            text-align: left;
+            line-height: 1.8;
+        }
+        .folder-tree .folder { color: #4fc3f7; }
+        .folder-tree .file { color: #a5d6a7; }
+        .folder-tree .count { color: #ffcc80; }
+
+        .final-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 24px;
+            padding-bottom: 40px;
+        }
+
+        /* ============================================================
+           ANIMATIONS & UTILITIES
+           ============================================================ */
+        .amount-display {
+            font-family: monospace;
+            font-weight: 700;
+            direction: ltr;
+            display: inline-block;
+        }
+        .hidden { display: none !important; }
+        .text-center { text-align: center; }
+        .text-muted { color: var(--text-muted); }
+        .text-success { color: var(--success); }
+        .text-warning { color: var(--warning); }
+        .text-danger { color: var(--danger); }
+        .mt-8 { margin-top: 8px; }
+        .mt-16 { margin-top: 16px; }
+        .mb-8 { margin-bottom: 8px; }
+        .mb-16 { margin-bottom: 16px; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .pulsing { animation: pulse 1.5s ease infinite; }
+
+        /* Settings button */
+        .settings-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .settings-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: rotate(30deg);
+        }
+
+        /* Settings modal specific */
+        .settings-section {
+            margin-bottom: 20px;
+        }
+        .settings-section h3 {
+            font-size: 0.95em;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+        .settings-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .settings-row label {
+            min-width: 140px;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .settings-row input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9em;
+            direction: ltr;
+        }
+        .settings-row input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(66,165,245,0.1);
+        }
+        .settings-hint {
+            font-size: 0.78em;
+            color: var(--text-muted);
+            margin-top: -6px;
+            margin-bottom: 12px;
+            padding-right: 150px;
+        }
+        .settings-saved-msg {
+            display: none;
+            padding: 8px 14px;
+            background: var(--success-light);
+            border-radius: 6px;
+            color: var(--success);
+            font-size: 0.85em;
+            font-weight: 600;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .settings-saved-msg.visible { display: block; }
+
+        /* Folder path editable styling */
+        .folder-row input:not([readonly]) {
+            background: white;
+            cursor: text;
+        }
+        .folder-row input.has-value {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        .folder-auto-hint {
+            font-size: 0.75em;
+            color: var(--primary-dark);
+            margin-top: 4px;
+            padding-right: 170px;
+        }
+
+        /* Folder Browser Modal */
+        .fb-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 10px 14px;
+            background: #f0f2f5;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            direction: ltr;
+            font-size: 0.85em;
+        }
+        .fb-breadcrumb-item {
+            cursor: pointer;
+            color: var(--primary);
+            font-weight: 500;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .fb-breadcrumb-item:hover { background: var(--info-light); }
+        .fb-breadcrumb-item.current {
+            color: var(--text-primary);
+            font-weight: 700;
+            cursor: default;
+        }
+        .fb-breadcrumb-item.current:hover { background: transparent; }
+        .fb-breadcrumb-sep { color: var(--text-muted); font-size: 0.8em; }
+
+        .fb-path-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85em;
+            direction: ltr;
+            margin-bottom: 12px;
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+        .fb-path-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(66,165,245,0.1);
+        }
+        .fb-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        .fb-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: background 0.15s;
+            border-bottom: 1px solid #f5f5f5;
+            direction: ltr;
+        }
+        .fb-item:last-child { border-bottom: none; }
+        .fb-item:hover { background: #f0f4ff; }
+        .fb-item.selected {
+            background: var(--info-light);
+            border-right: 3px solid var(--primary);
+        }
+        .fb-item-icon { font-size: 1.4em; width: 30px; text-align: center; flex-shrink: 0; }
+        .fb-item-name { flex: 1; font-size: 0.9em; font-weight: 500; }
+        .fb-item-meta { font-size: 0.75em; color: var(--text-muted); flex-shrink: 0; }
+        .fb-item.parent-item { background: #f8f9fa; }
+        .fb-item.parent-item .fb-item-name { color: var(--text-secondary); }
+        .fb-info {
+            padding: 10px 14px;
+            background: var(--info-light);
+            border-radius: 6px;
+            font-size: 0.85em;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+            direction: ltr;
+        }
+        .fb-empty {
+            padding: 32px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }
+        .fb-loading {
+            padding: 24px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+        .fb-spinner {
+            display: inline-block;
+            width: 18px; height: 18px;
+            border: 2px solid #e0e0e0;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #aaa; }
+    </style>
+</head>
+<body>
+
+<!-- ============================================================
+     TOP BAR
+     ============================================================ -->
+<div class="top-bar">
+    <h1>1301 - Tax Reports System</h1>
+    <div class="steps-indicator">
+        <div class="step-dot active" id="step-1" onclick="goToScreen(1)" title="Setup">1</div>
+        <div class="step-connector" id="conn-1-2"></div>
+        <div class="step-dot pending" id="step-2" onclick="goToScreen(2)" title="Scan">2</div>
+        <div class="step-connector" id="conn-2-3"></div>
+        <div class="step-dot pending" id="step-3" onclick="goToScreen(3)" title="Work">3</div>
+        <div class="step-connector" id="conn-3-4"></div>
+        <div class="step-dot pending" id="step-4" onclick="goToScreen(4)" title="Summary">4</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+        <div class="client-badge" id="client-badge"></div>
+        <button class="settings-btn" onclick="openSettings()" title="Settings">&#9881;</button>
+    </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 1: FOLDER SELECTION + CLIENT DETAILS
+     ============================================================ -->
+<div class="screen active" id="screen-1">
+    <div class="screen1-content">
+        <!-- Client Details -->
+        <div class="card">
+            <h2><span class="icon">&#128100;</span> Client Details</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Client Name</label>
+                    <input type="text" id="inp-client-name" placeholder="e.g. Moshe Cohen" value="Moshe Cohen">
+                </div>
+                <div class="form-group">
+                    <label>ID / Company Number</label>
+                    <input type="text" id="inp-client-id" placeholder="123456789" value="123456789" style="direction:ltr; text-align:center;" maxlength="9">
+                </div>
+                <div class="form-group">
+                    <label>Tax Year</label>
+                    <input type="number" id="inp-tax-year" value="2024">
+                </div>
+            </div>
+        </div>
+
+        <!-- Folder Selection -->
+        <div class="card">
+            <h2><span class="icon">&#128193;</span> Folder Selection</h2>
+            <div style="margin-bottom:12px;">
+                <button class="btn btn-primary" onclick="autoFillFolders()" id="btn-auto-fill" style="display:none;">
+                    &#9889; Auto-fill paths from Base Directory
+                </button>
+            </div>
+            <div class="folder-row">
+                <label>Documents Folder 2024</label>
+                <input type="text" id="inp-folder-current" placeholder="Type or paste folder path..." oninput="onFolderInput('current')">
+                <button class="btn btn-primary" onclick="openFolderBrowser('current')">&#128193; Browse...</button>
+                <button class="btn btn-outline" onclick="refreshFolder('current')">Refresh</button>
+            </div>
+            <div class="folder-info" id="info-folder-current"></div>
+
+            <div class="folder-row">
+                <label>Previous Year Folder 2023</label>
+                <input type="text" id="inp-folder-previous" placeholder="Type or paste folder path..." oninput="onFolderInput('previous')">
+                <button class="btn btn-primary" onclick="openFolderBrowser('previous')">&#128193; Browse...</button>
+                <button class="btn btn-skip" onclick="skipPreviousYear()">Skip - No previous year</button>
+            </div>
+            <div class="folder-info" id="info-folder-previous"></div>
+
+            <div class="folder-row">
+                <label>Output Folder</label>
+                <input type="text" id="inp-folder-output" placeholder="Type or paste folder path..." oninput="onFolderInput('output')">
+                <button class="btn btn-primary" onclick="openFolderBrowser('output')">&#128193; Browse...</button>
+            </div>
+            <div class="folder-auto-hint" id="folder-auto-hint" style="display:none;"></div>
+        </div>
+
+        <!-- Options -->
+        <div class="card">
+            <h2><span class="icon">&#9881;</span> Options</h2>
+            <div class="checkbox-group">
+                <label><input type="checkbox" checked> Create subfolders automatically</label>
+                <label><input type="checkbox" checked> Copy files (do not move from source)</label>
+                <label><input type="checkbox" checked> Save log of every action</label>
+            </div>
+        </div>
+
+        <!-- Start Button -->
+        <div class="start-btn-container">
+            <button class="btn btn-success btn-lg" onclick="startScan()" id="btn-start-scan" disabled>
+                Start Scanning and Analysis &#8594;
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 2: SCANNING + RESULTS + DUPLICATES
+     ============================================================ -->
+<div class="screen" id="screen-2">
+    <div class="screen2-content">
+        <!-- Scan Animation -->
+        <div class="card scan-container" id="scan-phase">
+            <h2><span class="icon pulsing">&#128269;</span> Scanning Folder...</h2>
+            <div class="scan-progress">
+                <div class="scan-progress-bar">
+                    <div class="scan-progress-fill" id="scan-fill"></div>
+                </div>
+                <div class="scan-status" id="scan-status">Preparing...</div>
+            </div>
+            <ul class="scan-list" id="scan-list"></ul>
+        </div>
+
+        <!-- Results Table -->
+        <div class="results-container" id="results-phase">
+            <div class="card">
+                <h2><span class="icon">&#128196;</span> Scan Results</h2>
+
+                <div class="summary-bar">
+                    <div class="stat"><div class="dot dot-ok"></div> Approved: <span id="count-ok">0</span></div>
+                    <div class="stat"><div class="dot dot-warn"></div> Review: <span id="count-warn">0</span></div>
+                    <div class="stat"><div class="dot dot-error"></div> Issues: <span id="count-error">0</span></div>
+                </div>
+
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th style="width:30px;">&#10003;</th>
+                            <th>File Name</th>
+                            <th>Type</th>
+                            <th>Confidence</th>
+                            <th>Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-body"></tbody>
+                </table>
+            </div>
+
+            <div class="issues-box" id="issues-box">
+                <h3>&#9888; Issues Found</h3>
+                <ul id="issues-list"></ul>
+            </div>
+
+            <div class="screen2-actions">
+                <button class="btn btn-secondary" onclick="openDuplicatesModal()">&#128270; Check Duplicates</button>
+                <button class="btn btn-success btn-lg" onclick="goToScreen(3)">Approve All and Continue to Form &#8594;</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Duplicates Modal -->
+<div class="modal-overlay" id="modal-duplicates">
+    <div class="modal">
+        <h2>&#128270; Duplicate Detection</h2>
+        <div id="dup-pairs-container"></div>
+        <div class="modal-actions">
+            <button class="btn btn-success" onclick="applyDuplicateDecisions()">Apply</button>
+            <button class="btn btn-secondary" onclick="closeDuplicatesModal()">Skip</button>
+        </div>
+    </div>
+</div>
+
+<!-- Folder Browser Modal -->
+<div class="modal-overlay" id="modal-folder-browser">
+    <div class="modal" style="max-width:700px;">
+        <h2 id="fb-title">&#128193; Select Folder</h2>
+        <input type="text" class="fb-path-input" id="fb-path-input" placeholder="Type path and press Enter..." onkeydown="if(event.key==='Enter') fbNavigate(this.value)">
+        <div class="fb-breadcrumb" id="fb-breadcrumb"></div>
+        <div class="fb-info" id="fb-info" style="display:none;"></div>
+        <div class="fb-list" id="fb-list">
+            <div class="fb-loading">Loading... <span class="fb-spinner"></span></div>
+        </div>
+        <div class="modal-actions" style="justify-content:space-between;">
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-success" id="fb-select-btn" onclick="fbSelectCurrent()">&#10003; Select This Folder</button>
+                <button class="btn btn-secondary" onclick="closeFolderBrowser()">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="modal-settings">
+    <div class="modal" style="max-width:600px;">
+        <h2>&#9881; Settings</h2>
+
+        <div class="settings-section">
+            <h3>&#128193; Default Directories</h3>
+            <div class="settings-row">
+                <label>Base Directory</label>
+                <input type="text" id="settings-base-dir" placeholder="e.g. C:\Clients" value="">
+            </div>
+            <div class="settings-hint">
+                The root folder where all client folders are stored.<br>
+                For each client, the system will look for: <strong>[Base]\[Client Name]_[Year]</strong>
+            </div>
+        </div>
+
+        <div class="modal-actions" style="justify-content:space-between;">
+            <div>
+                <button class="btn btn-success" onclick="saveSettings()">Save Settings</button>
+                <button class="btn btn-secondary" onclick="closeSettings()">Cancel</button>
+            </div>
+            <button class="btn btn-outline" onclick="resetSettings()" style="color:var(--danger);">Reset</button>
+        </div>
+        <div class="settings-saved-msg" id="settings-saved-msg">&#10003; Settings saved!</div>
+    </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 3: 3-PANEL WORK SCREEN
+     ============================================================ -->
+<div class="screen" id="screen-3">
+    <div class="screen3-layout">
+        <!-- RIGHT PANEL: Document List -->
+        <div class="panel-right">
+            <div class="panel-header">
+                <h3>&#128196; Documents</h3>
+                <input type="text" class="search-input" placeholder="Search..." id="doc-search" oninput="filterDocList()">
+                <select class="filter-select" id="doc-filter" onchange="filterDocList()">
+                    <option value="all">All Types</option>
+                    <option value="salary">Salary</option>
+                    <option value="vehicle">Vehicle</option>
+                    <option value="deductions">Deductions</option>
+                    <option value="unidentified">Unidentified</option>
+                </select>
+            </div>
+            <div class="doc-list" id="doc-list"></div>
+            <div style="padding: 10px; border-top: 1px solid var(--border); text-align:center;">
+                <button class="btn btn-success btn-lg" style="width:100%;" onclick="goToScreen(4)">Done - Go to Summary &#8594;</button>
+            </div>
+        </div>
+
+        <!-- MIDDLE PANEL: PDF + Extracted Data -->
+        <div class="panel-middle">
+            <div class="pdf-viewer" id="pdf-viewer">
+                <div class="pdf-placeholder-icon">&#128196;</div>
+                <div class="pdf-placeholder-text" id="pdf-filename">Select a document from the list</div>
+                <div class="pdf-nav">
+                    <button class="btn btn-secondary" onclick="navDoc(-1)">&#8592; Previous</button>
+                    <button class="btn btn-secondary" onclick="navDoc(1)">Next &#8594;</button>
+                </div>
+            </div>
+            <div class="extracted-data" id="extracted-data">
+                <h3>&#128203; Extracted Data</h3>
+                <div id="extract-content">
+                    <p class="text-muted text-center mt-16">Select a document to see its data</p>
+                </div>
+                <div class="learn-toast" id="learn-toast">&#128218; Correction saved for learning</div>
+            </div>
+        </div>
+
+        <!-- LEFT PANEL: Form 1301 -->
+        <div class="panel-left">
+            <div class="panel-header">
+                <h3>&#128203; Form 1301</h3>
+            </div>
+            <div class="form1301-list" id="form1301-list"></div>
+            <div class="comparison-section" id="comparison-section">
+                <h3>&#128200; Compared to Previous Year</h3>
+                <div id="comparison-cards"></div>
+                <button class="btn btn-secondary comp-alert-btn" id="comp-alert-btn" onclick="showCompAlerts()">&#9888; 2 Alerts</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 4: FINAL SUMMARY + EXPORT
+     ============================================================ -->
+<div class="screen" id="screen-4">
+    <div class="screen4-content">
+        <div class="final-header">
+            <h2>&#10004; Report Ready</h2>
+            <p id="final-client-info"></p>
+        </div>
+
+        <!-- Mapping Table -->
+        <div class="card">
+            <h2>&#128203; Document &#8596; Form 1301 Mapping</h2>
+            <table class="mapping-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Document</th>
+                        <th>Type</th>
+                        <th>1301 Code</th>
+                        <th>Field</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="mapping-body"></tbody>
+            </table>
+        </div>
+
+        <!-- Summary Totals -->
+        <div class="summary-totals">
+            <div class="total-card">
+                <div class="total-label">Total Income</div>
+                <div class="total-value" id="total-income"></div>
+            </div>
+            <div class="total-card">
+                <div class="total-label">Tax Withheld</div>
+                <div class="total-value" id="total-tax"></div>
+            </div>
+            <div class="total-card">
+                <div class="total-label">Total Deductions</div>
+                <div class="total-value" id="total-deductions"></div>
+            </div>
+        </div>
+
+        <!-- Alerts -->
+        <div class="card alerts-section">
+            <h2>&#9888; Alerts</h2>
+            <div id="final-alerts"></div>
+        </div>
+
+        <!-- Folder Tree -->
+        <div class="card">
+            <h2>&#128193; Output Folder Structure</h2>
+            <div class="folder-tree" id="folder-tree"></div>
+        </div>
+
+        <!-- Actions -->
+        <div class="final-actions">
+            <button class="btn btn-primary btn-lg" onclick="exportPDF()">&#128196; Export PDF</button>
+            <button class="btn btn-secondary btn-lg" onclick="organizeFolders()">&#128193; Organize Folders</button>
+            <button class="btn btn-secondary btn-lg" onclick="saveDraft()">&#128190; Save Draft</button>
+            <button class="btn btn-danger btn-lg" onclick="startNewClient()">&#128260; New Client</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// ============================================================
+// MOCK DATA
+// ============================================================
+const MOCK_DATA = {
+    client: { name: 'Moshe Cohen', id: '123456789', taxYear: 2024 },
+    folders: {
+        current: 'C:\\Clients\\Moshe_Cohen_2024',
+        previous: 'C:\\Clients\\Moshe_Cohen_2023',
+        output: 'C:\\Clients\\Moshe_Cohen_2024\\Processed'
+    },
+    documents: [
+        {
+            id: 0, filename: 'Form_106.pdf', type: 'salary', typeLabel: 'Salary', confidence: 0.98,
+            extracted: { gross_salary: 180000, tax_deducted: 42000, social_security: 8200, pension: 24000, employer: 'XYZ Ltd.' },
+            form1301: [
+                { code: '201', field: 'Employment Income', amount: 180000 },
+                { code: 'Credit', field: 'Tax Withheld', amount: 42000 },
+                { code: 'Deduction', field: 'National Insurance', amount: 8200 },
+                { code: 'Deduction', field: 'Pension', amount: 24000 }
+            ],
+            mainAmount: 180000, status: 'ok'
+        },
+        {
+            id: 1, filename: 'Pension_Approval.pdf', type: 'deductions', typeLabel: 'Deductions', confidence: 0.95,
+            extracted: { amount: 24000, fund: 'Migdal Pension' },
+            form1301: [{ code: '601', field: 'Pension', amount: 24000 }],
+            mainAmount: 24000, status: 'ok'
+        },
+        {
+            id: 2, filename: 'Invoice_Shloma.pdf', type: 'vehicle', typeLabel: 'Vehicle', confidence: 0.92,
+            extracted: { amount: 28781, supplier: 'Shloma', date: '15/03/2024' },
+            form1301: [{ code: '341', field: 'Vehicle Expenses', amount: 28781 }],
+            mainAmount: 28781, status: 'ok'
+        },
+        {
+            id: 3, filename: 'Fuel_January.pdf', type: 'vehicle', typeLabel: 'Vehicle', confidence: 0.90,
+            extracted: { amount: 1200, supplier: 'Paz', date: '28/01/2024' },
+            form1301: [{ code: '341', field: 'Vehicle Expenses', amount: 1200 }],
+            mainAmount: 1200, status: 'ok'
+        },
+        {
+            id: 4, filename: 'Fuel_February.pdf', type: 'vehicle', typeLabel: 'Vehicle', confidence: 0.89,
+            extracted: { amount: 890, supplier: 'Sonol', date: '15/02/2024' },
+            form1301: [{ code: '341', field: 'Vehicle Expenses', amount: 890 }],
+            mainAmount: 890, status: 'ok'
+        },
+        {
+            id: 5, filename: 'Fuel_March.jpg', type: 'vehicle', typeLabel: 'Vehicle', confidence: 0.72,
+            extracted: { amount: 950, supplier: 'Paz', date: '20/03/2024' },
+            form1301: [{ code: '341', field: 'Vehicle Expenses', amount: 950 }],
+            mainAmount: 950, status: 'warn', lowQuality: true
+        },
+        {
+            id: 6, filename: 'Donation_Receipt.pdf', type: 'deductions', typeLabel: 'Deductions', confidence: 0.68,
+            extracted: { amount: 5000, org: 'Chesed Association' },
+            form1301: [{ code: '046', field: 'Donations', amount: 5000 }],
+            mainAmount: 5000, status: 'warn'
+        },
+        {
+            id: 7, filename: 'Unknown_Document.pdf', type: 'unidentified', typeLabel: '???', confidence: 0.45,
+            extracted: {}, form1301: [],
+            mainAmount: 0, status: 'error'
+        },
+        {
+            id: 8, filename: 'IMG_0234.jpg', type: 'unidentified', typeLabel: '??? Scanned', confidence: 0.38,
+            extracted: {}, form1301: [],
+            mainAmount: 0, status: 'error'
+        },
+        {
+            id: 9, filename: 'Invoice_Shloma_2.pdf', type: 'vehicle', typeLabel: 'Vehicle (duplicate?)', confidence: 0.94,
+            extracted: { amount: 28781, supplier: 'Shloma', date: '15/03/2024' },
+            form1301: [{ code: '341', field: 'Vehicle Expenses', amount: 28781 }],
+            mainAmount: 28781, status: 'duplicate',
+            isDuplicate: true, duplicateOf: 'Invoice_Shloma.pdf'
+        }
+    ],
+    previousYear: {
+        salary: 165000,
+        vehicle: 0,
+        pension: 22000,
+        donations: 4500
+    },
+    duplicates: [
+        { doc1: 'Invoice_Shloma.pdf', doc2: 'Invoice_Shloma_2.pdf', similarity: 100, type: 'identical' }
+    ]
+};
+
+// ============================================================
+// SETTINGS (persisted to localStorage)
+// ============================================================
+const SETTINGS_KEY = 'tax1301_settings';
+
+function loadSettings() {
+    try {
+        const saved = localStorage.getItem(SETTINGS_KEY);
+        return saved ? JSON.parse(saved) : {};
+    } catch(e) { return {}; }
+}
+
+function getBaseDir() {
+    const s = loadSettings();
+    return s.baseDir || '';
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let currentScreen = 1;
+let selectedDocIndex = -1;
+let modifiedFields = new Set();
+let folderSelected = { current: false, previous: false, output: false };
+let skipPrevious = false;
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goToScreen(num) {
+    if (num < 1 || num > 4) return;
+    if (num > currentScreen + 1) return; // Can't skip ahead
+
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + num).classList.add('active');
+
+    // Update step indicators
+    for (let i = 1; i <= 4; i++) {
+        const dot = document.getElementById('step-' + i);
+        dot.className = 'step-dot';
+        if (i < num) dot.classList.add('completed');
+        else if (i === num) dot.classList.add('active');
+        else dot.classList.add('pending');
+    }
+    for (let i = 1; i <= 3; i++) {
+        const conn = document.getElementById('conn-' + i + '-' + (i+1));
+        conn.className = 'step-connector';
+        if (i < num) conn.classList.add('done');
+    }
+
+    currentScreen = num;
+
+    // Screen-specific init
+    if (num === 3) initScreen3();
+    if (num === 4) initScreen4();
+}
+
+// ============================================================
+// SCREEN 1: FOLDER SELECTION
+// ============================================================
+
+// Called when user types/pastes into folder inputs
+let folderInputTimer = null;
+function onFolderInput(type) {
+    const input = document.getElementById('inp-folder-' + type);
+    const val = input.value.trim();
+    if (val.length > 2) {
+        folderSelected[type] = true;
+        input.classList.add('has-value');
+        // Debounce: wait 800ms after user stops typing before scanning
+        clearTimeout(folderInputTimer);
+        folderInputTimer = setTimeout(() => scanFolderReal(type), 800);
+    } else {
+        folderSelected[type] = false;
+        input.classList.remove('has-value');
+        const info = document.getElementById('info-folder-' + type);
+        if (info) { info.classList.remove('visible'); }
+    }
+    checkStartButton();
+}
+
+// Mock Fill button - fills with demo path
+function selectFolder(type) {
+    const paths = {
+        current: MOCK_DATA.folders.current,
+        previous: MOCK_DATA.folders.previous,
+        output: MOCK_DATA.folders.output
+    };
+
+    const input = document.getElementById('inp-folder-' + type);
+    input.value = paths[type];
+    input.classList.add('has-value');
+    folderSelected[type] = true;
+
+    scanFolderReal(type);
+    checkStartButton();
+}
+
+// Auto-fill all 3 folders from base directory + client name
+function autoFillFolders() {
+    const baseDir = getBaseDir();
+    if (!baseDir) {
+        alert('Please set a Base Directory first in Settings (gear icon).');
+        openSettings();
+        return;
+    }
+
+    const clientName = document.getElementById('inp-client-name').value.trim().replace(/\s+/g, '_');
+    const year = document.getElementById('inp-tax-year').value || '2024';
+    const prevYear = parseInt(year) - 1;
+
+    if (!clientName) {
+        alert('Please enter a Client Name first.');
+        document.getElementById('inp-client-name').focus();
+        return;
+    }
+
+    const sep = baseDir.includes('/') ? '/' : '\\';
+    const base = baseDir.replace(/[\\/]+$/, '');
+
+    const currentPath = base + sep + clientName + '_' + year;
+    const previousPath = base + sep + clientName + '_' + prevYear;
+    const outputPath = currentPath + sep + 'Processed';
+
+    document.getElementById('inp-folder-current').value = currentPath;
+    document.getElementById('inp-folder-previous').value = previousPath;
+    document.getElementById('inp-folder-output').value = outputPath;
+
+    ['current', 'previous', 'output'].forEach(type => {
+        document.getElementById('inp-folder-' + type).classList.add('has-value');
+        folderSelected[type] = true;
+        scanFolderReal(type);
+    });
+
+    checkStartButton();
+
+    const hint = document.getElementById('folder-auto-hint');
+    hint.textContent = 'Paths auto-filled from Base Directory: ' + base;
+    hint.style.display = 'block';
+}
+
+// Scan folder data cache
+let folderScanResults = { current: null, previous: null, output: null };
+
+// Real scan: call the API to recursively scan folder
+async function scanFolderReal(type) {
+    const input = document.getElementById('inp-folder-' + type);
+    const path = input.value.trim();
+    if (!path || path === '(Skipped)') return;
+
+    const info = document.getElementById('info-folder-' + type);
+    if (!info) return;
+
+    // Reset info style
+    info.style.borderRightColor = '';
+    info.style.background = '';
+    info.style.color = '';
+
+    // Show loading
+    info.textContent = 'Scanning folder and subfolders...';
+    info.classList.add('visible');
+
+    try {
+        const resp = await fetch('/api/scan-folder?path=' + encodeURIComponent(path));
+        if (!resp.ok) {
+            const err = await resp.json();
+            info.textContent = 'Error: ' + (err.detail || 'Could not scan folder');
+            info.style.borderRightColor = 'var(--danger)';
+            info.style.background = 'var(--danger-light)';
+            info.style.color = 'var(--danger)';
+            folderScanResults[type] = null;
+            return;
+        }
+
+        const data = await resp.json();
+        folderScanResults[type] = data;
+
+        // Build summary text
+        if (data.total_files === 0) {
+            info.textContent = 'No PDF or image files found in this folder.';
+            info.style.borderRightColor = 'var(--warning)';
+            info.style.background = 'var(--warning-light)';
+            info.style.color = '#e65100';
+        } else {
+            let text = 'Found: ' + data.total_files + ' files';
+            const parts = [];
+            if (data.pdf_count > 0) parts.push(data.pdf_count + ' PDF');
+            if (data.img_count > 0) parts.push(data.img_count + ' images');
+            if (parts.length > 0) text += ' (' + parts.join(', ') + ')';
+            if (data.folders_scanned > 1) text += ' in ' + data.folders_scanned + ' folders';
+
+            // Show a few file names as preview
+            if (data.files && data.files.length > 0) {
+                const preview = data.files.slice(0, 3).map(f => f.name).join(', ');
+                const more = data.files.length > 3 ? ' ...' : '';
+                text += '\n' + preview + more;
+            }
+
+            info.textContent = text;
+            info.style.whiteSpace = 'pre-line';
+            info.style.borderRightColor = 'var(--success)';
+            info.style.background = 'var(--success-light)';
+            info.style.color = '#2e7d32';
+        }
+
+        if (data.errors && data.errors.length > 0) {
+            info.textContent += '\nWarnings: ' + data.errors.join('; ');
+        }
+
+    } catch (err) {
+        info.textContent = 'Connection error: ' + err.message;
+        info.style.borderRightColor = 'var(--danger)';
+        info.style.background = 'var(--danger-light)';
+        info.style.color = 'var(--danger)';
+        folderScanResults[type] = null;
+    }
+}
+
+function refreshFolder(type) {
+    if (folderSelected[type]) {
+        scanFolderReal(type);
+    }
+}
+
+function skipPreviousYear() {
+    skipPrevious = true;
+    document.getElementById('inp-folder-previous').value = '(Skipped)';
+    document.getElementById('inp-folder-previous').style.color = '#90a4ae';
+    document.getElementById('inp-folder-previous').classList.remove('has-value');
+    const info = document.getElementById('info-folder-previous');
+    info.textContent = 'No previous year comparison will be performed';
+    info.classList.add('visible');
+    info.style.borderRightColor = '#90a4ae';
+    info.style.background = '#f5f5f5';
+    info.style.color = '#90a4ae';
+    checkStartButton();
+}
+
+function checkStartButton() {
+    const btn = document.getElementById('btn-start-scan');
+    const ready = folderSelected.current && (folderSelected.previous || skipPrevious);
+    btn.disabled = !ready;
+    if (ready) {
+        if (!folderSelected.output) {
+            const currentVal = document.getElementById('inp-folder-current').value;
+            if (currentVal) {
+                const sep = currentVal.includes('/') ? '/' : '\\';
+                document.getElementById('inp-folder-output').value = currentVal + sep + 'Processed';
+                document.getElementById('inp-folder-output').classList.add('has-value');
+                folderSelected.output = true;
+            }
+        }
+    }
+}
+
+function updateClientBadge() {
+    const name = document.getElementById('inp-client-name').value;
+    const year = document.getElementById('inp-tax-year').value;
+    const badge = document.getElementById('client-badge');
+    if (name) {
+        badge.textContent = name + ' | ' + year;
+        badge.style.display = 'block';
+    }
+}
+
+// ============================================================
+// FOLDER BROWSER
+// ============================================================
+let fbTargetType = '';   // which folder field we're selecting for
+let fbCurrentPath = '';  // current path shown in browser
+let fbSelectedPath = ''; // selected/highlighted folder
+
+function openFolderBrowser(type) {
+    fbTargetType = type;
+    fbSelectedPath = '';
+
+    const titles = {
+        current: 'Select Documents Folder (Current Year)',
+        previous: 'Select Previous Year Folder',
+        output: 'Select Output Folder'
+    };
+    document.getElementById('fb-title').innerHTML = '&#128193; ' + (titles[type] || 'Select Folder');
+
+    // Start from existing value, or base dir, or root
+    const existingVal = document.getElementById('inp-folder-' + type).value.trim();
+    let startPath = '';
+    if (existingVal && existingVal !== '(Skipped)') {
+        startPath = existingVal;
+    } else {
+        startPath = getBaseDir() || '';
+    }
+
+    document.getElementById('fb-path-input').value = startPath;
+    document.getElementById('modal-folder-browser').classList.add('open');
+    fbNavigate(startPath);
+}
+
+function closeFolderBrowser() {
+    document.getElementById('modal-folder-browser').classList.remove('open');
+}
+
+async function fbNavigate(path) {
+    fbCurrentPath = path;
+    fbSelectedPath = path;
+    document.getElementById('fb-path-input').value = path;
+
+    const list = document.getElementById('fb-list');
+    list.innerHTML = '<div class="fb-loading">Loading... <span class="fb-spinner"></span></div>';
+    document.getElementById('fb-info').style.display = 'none';
+
+    try {
+        const url = '/api/browse-folders?path=' + encodeURIComponent(path || '');
+        const resp = await fetch(url);
+        if (!resp.ok) {
+            const err = await resp.json();
+            list.innerHTML = '<div class="fb-empty" style="color:var(--danger);">' + escapeHtml(err.detail || 'Error loading folder') + '</div>';
+            return;
+        }
+        const data = await resp.json();
+        fbCurrentPath = data.current || '';
+        document.getElementById('fb-path-input').value = fbCurrentPath;
+
+        // Build breadcrumb
+        buildBreadcrumb(fbCurrentPath);
+
+        // Show file info if available
+        if (data.file_count !== undefined && data.file_count > 0) {
+            const info = document.getElementById('fb-info');
+            let infoText = 'This folder contains: ' + data.file_count + ' files';
+            if (data.pdf_count > 0) infoText += ' (' + data.pdf_count + ' PDF';
+            if (data.img_count > 0) infoText += ', ' + data.img_count + ' images';
+            if (data.pdf_count > 0 || data.img_count > 0) infoText += ')';
+            info.textContent = infoText;
+            info.style.display = 'block';
+        } else {
+            document.getElementById('fb-info').style.display = 'none';
+        }
+
+        // Build list
+        list.innerHTML = '';
+
+        // Parent folder link
+        if (data.parent !== undefined && data.parent !== '' && data.current !== '') {
+            const parentDiv = document.createElement('div');
+            parentDiv.className = 'fb-item parent-item';
+            parentDiv.onclick = () => fbNavigate(data.parent);
+            parentDiv.innerHTML = '<span class="fb-item-icon">&#11168;</span><span class="fb-item-name">.. (Parent Folder)</span>';
+            list.appendChild(parentDiv);
+        } else if (data.current !== '') {
+            // Go to drive root
+            const rootDiv = document.createElement('div');
+            rootDiv.className = 'fb-item parent-item';
+            rootDiv.onclick = () => fbNavigate('');
+            rootDiv.innerHTML = '<span class="fb-item-icon">&#11168;</span><span class="fb-item-name">.. (All Drives)</span>';
+            list.appendChild(rootDiv);
+        }
+
+        if (data.items.length === 0 && !data.parent) {
+            list.innerHTML = '<div class="fb-empty">No folders found</div>';
+            return;
+        }
+
+        data.items.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'fb-item';
+
+            if (item.type === 'drive') {
+                div.onclick = () => fbNavigate(item.path);
+                div.innerHTML = `
+                    <span class="fb-item-icon">&#128191;</span>
+                    <span class="fb-item-name">${escapeHtml(item.name)}</span>
+                    <span class="fb-item-meta">Drive</span>
+                `;
+            } else {
+                // Double-click to navigate into, single-click to select
+                div.onclick = () => fbHighlight(div, item.path);
+                div.ondblclick = () => fbNavigate(item.path);
+                const meta = item.items_count !== undefined ? item.items_count + ' items' : '';
+                div.innerHTML = `
+                    <span class="fb-item-icon">&#128193;</span>
+                    <span class="fb-item-name">${escapeHtml(item.name)}</span>
+                    <span class="fb-item-meta">${meta}</span>
+                `;
+            }
+
+            list.appendChild(div);
+        });
+
+    } catch (err) {
+        list.innerHTML = '<div class="fb-empty" style="color:var(--danger);">Connection error: ' + escapeHtml(err.message) + '</div>';
+    }
+}
+
+function fbHighlight(el, path) {
+    document.querySelectorAll('#fb-list .fb-item').forEach(i => i.classList.remove('selected'));
+    el.classList.add('selected');
+    fbSelectedPath = path;
+    document.getElementById('fb-path-input').value = path;
+}
+
+function buildBreadcrumb(fullPath) {
+    const bc = document.getElementById('fb-breadcrumb');
+    bc.innerHTML = '';
+
+    if (!fullPath) {
+        bc.innerHTML = '<span class="fb-breadcrumb-item current">All Drives</span>';
+        return;
+    }
+
+    // Split path into parts
+    const sep = fullPath.includes('/') ? '/' : '\\';
+    const parts = fullPath.split(sep).filter(Boolean);
+
+    // Computer root
+    const rootSpan = document.createElement('span');
+    rootSpan.className = 'fb-breadcrumb-item';
+    rootSpan.textContent = 'Computer';
+    rootSpan.onclick = () => fbNavigate('');
+    bc.appendChild(rootSpan);
+
+    let accumulated = '';
+    parts.forEach((part, i) => {
+        const sepSpan = document.createElement('span');
+        sepSpan.className = 'fb-breadcrumb-sep';
+        sepSpan.textContent = ' > ';
+        bc.appendChild(sepSpan);
+
+        accumulated += (i === 0 && sep === '\\') ? part + sep : (i === 0 ? sep + part : sep + part);
+        const partPath = accumulated;
+
+        const span = document.createElement('span');
+        span.className = 'fb-breadcrumb-item';
+        if (i === parts.length - 1) {
+            span.classList.add('current');
+        } else {
+            span.onclick = () => fbNavigate(partPath);
+        }
+        span.textContent = part;
+        bc.appendChild(span);
+    });
+}
+
+function fbSelectCurrent() {
+    const selectedPath = fbSelectedPath || fbCurrentPath;
+    if (!selectedPath) {
+        alert('Please select or navigate to a folder first.');
+        return;
+    }
+
+    const input = document.getElementById('inp-folder-' + fbTargetType);
+    input.value = selectedPath;
+    input.classList.add('has-value');
+    folderSelected[fbTargetType] = true;
+    scanFolderReal(fbTargetType);
+    checkStartButton();
+    closeFolderBrowser();
+}
+
+// ============================================================
+// SETTINGS MODAL
+// ============================================================
+function openSettings() {
+    const settings = loadSettings();
+    document.getElementById('settings-base-dir').value = settings.baseDir || '';
+    document.getElementById('modal-settings').classList.add('open');
+}
+
+function closeSettings() {
+    document.getElementById('modal-settings').classList.remove('open');
+}
+
+function saveSettings() {
+    const baseDir = document.getElementById('settings-base-dir').value.trim();
+    const settings = loadSettings();
+    settings.baseDir = baseDir;
+
+    try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch(e) { /* ignore */ }
+
+    // Show saved message
+    const msg = document.getElementById('settings-saved-msg');
+    msg.classList.add('visible');
+    setTimeout(() => msg.classList.remove('visible'), 2000);
+
+    // Update auto-fill button visibility
+    updateAutoFillButton();
+
+    // Close after short delay
+    setTimeout(() => closeSettings(), 1200);
+}
+
+function resetSettings() {
+    if (confirm('Reset all settings to defaults?')) {
+        localStorage.removeItem(SETTINGS_KEY);
+        document.getElementById('settings-base-dir').value = '';
+        const msg = document.getElementById('settings-saved-msg');
+        msg.textContent = 'Settings reset!';
+        msg.classList.add('visible');
+        setTimeout(() => {
+            msg.classList.remove('visible');
+            msg.textContent = '\u2713 Settings saved!';
+        }, 1500);
+        updateAutoFillButton();
+    }
+}
+
+function updateAutoFillButton() {
+    const btn = document.getElementById('btn-auto-fill');
+    const baseDir = getBaseDir();
+    if (baseDir) {
+        btn.style.display = '';
+        btn.innerHTML = '&#9889; Auto-fill paths from: ' + escapeHtml(baseDir);
+    } else {
+        btn.style.display = 'none';
+    }
+}
+
+// ============================================================
+// INIT ON PAGE LOAD
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+    updateAutoFillButton();
+});
+
+// ============================================================
+// SCREEN 2: SCANNING
+// ============================================================
+function startScan() {
+    updateClientBadge();
+    goToScreen(2);
+    runScanAnimation();
+}
+
+function runScanAnimation() {
+    const docs = MOCK_DATA.documents;
+    const fill = document.getElementById('scan-fill');
+    const status = document.getElementById('scan-status');
+    const list = document.getElementById('scan-list');
+    list.innerHTML = '';
+
+    let i = 0;
+    const interval = setInterval(() => {
+        if (i >= docs.length) {
+            clearInterval(interval);
+            fill.style.width = '100%';
+            status.textContent = 'Scan complete! ' + docs.length + ' files processed.';
+
+            setTimeout(() => {
+                document.getElementById('scan-phase').style.display = 'none';
+                showResults();
+            }, 800);
+            return;
+        }
+
+        const doc = docs[i];
+        const pct = ((i + 1) / docs.length * 100).toFixed(0);
+        fill.style.width = pct + '%';
+        status.textContent = 'Processing ' + (i + 1) + ' of ' + docs.length + '...';
+
+        // Add list item
+        const li = document.createElement('li');
+        li.innerHTML = `
+            <span class="scan-file-name">${escapeHtml(doc.filename)}</span>
+            <span class="scan-file-status processing">Processing...</span>
+        `;
+        list.prepend(li);
+
+        // Simulate done after short delay
+        setTimeout(() => {
+            const statusEl = li.querySelector('.scan-file-status');
+            if (doc.status === 'ok') {
+                statusEl.className = 'scan-file-status done';
+                statusEl.textContent = 'Identified as ' + doc.typeLabel + ' (' + Math.round(doc.confidence * 100) + '%)';
+            } else if (doc.status === 'warn') {
+                statusEl.className = 'scan-file-status warn';
+                statusEl.textContent = 'Identified as ' + doc.typeLabel + ' (' + Math.round(doc.confidence * 100) + '%) - Review';
+            } else if (doc.status === 'duplicate') {
+                statusEl.className = 'scan-file-status warn';
+                statusEl.textContent = 'Possible duplicate of ' + doc.duplicateOf;
+            } else {
+                statusEl.className = 'scan-file-status error';
+                statusEl.textContent = 'Not identified (' + Math.round(doc.confidence * 100) + '%)';
+            }
+        }, 200);
+
+        i++;
+    }, 400);
+}
+
+function showResults() {
+    const container = document.getElementById('results-phase');
+    container.classList.add('visible');
+
+    const tbody = document.getElementById('results-body');
+    tbody.innerHTML = '';
+
+    let countOk = 0, countWarn = 0, countError = 0;
+
+    MOCK_DATA.documents.forEach((doc, idx) => {
+        const tr = document.createElement('tr');
+        let rowClass = 'row-ok';
+        let checkIcon = '&#10003;';
+        let badgeHtml = '<span class="badge badge-ok">OK</span>';
+
+        if (doc.status === 'warn') {
+            rowClass = 'row-warn';
+            checkIcon = '&#9888;';
+            badgeHtml = '<span class="badge badge-warn">Review</span>';
+            countWarn++;
+        } else if (doc.status === 'error') {
+            rowClass = 'row-error';
+            checkIcon = '&#10067;';
+            badgeHtml = '<span class="badge badge-error">Issue</span>';
+            countError++;
+        } else if (doc.status === 'duplicate') {
+            rowClass = 'row-duplicate';
+            checkIcon = '&#9888;';
+            badgeHtml = '<span class="badge badge-dup">Duplicate?</span>';
+            countWarn++;
+        } else {
+            countOk++;
+        }
+
+        const confPct = Math.round(doc.confidence * 100);
+        const confClass = confPct >= 85 ? 'conf-high' : confPct >= 65 ? 'conf-mid' : 'conf-low';
+        const amountStr = doc.mainAmount > 0 ? formatCurrency(doc.mainAmount) : '&mdash;';
+
+        tr.className = rowClass;
+        tr.innerHTML = `
+            <td>${checkIcon}</td>
+            <td style="direction:ltr; text-align:right;">${escapeHtml(doc.filename)}</td>
+            <td>${escapeHtml(doc.typeLabel)}</td>
+            <td>
+                <div class="conf-bar">
+                    <div class="conf-bar-bg"><div class="conf-bar-fill ${confClass}" style="width:${confPct}%"></div></div>
+                    <span>${confPct}%</span>
+                </div>
+            </td>
+            <td class="amount-display">${amountStr}</td>
+            <td>
+                <div class="action-btns">
+                    <button class="action-btn" title="View" onclick="previewDoc(${idx})">&#128065;</button>
+                    <button class="action-btn" title="${doc.status === 'error' || doc.isDuplicate ? 'Delete' : 'Edit'}">${doc.status === 'error' || doc.isDuplicate ? '&#128465;' : '&#9998;'}</button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('count-ok').textContent = countOk;
+    document.getElementById('count-warn').textContent = countWarn;
+    document.getElementById('count-error').textContent = countError;
+
+    // Issues
+    const issuesList = document.getElementById('issues-list');
+    issuesList.innerHTML = '';
+    const issues = [];
+    if (MOCK_DATA.duplicates.length > 0) {
+        MOCK_DATA.duplicates.forEach(d => {
+            issues.push('Possible duplicate: ' + d.doc1 + ' = ' + d.doc2);
+        });
+    }
+    MOCK_DATA.documents.forEach(d => {
+        if (d.lowQuality) issues.push('Low quality: ' + d.filename);
+        if (d.status === 'error') issues.push('Not identified: ' + d.filename);
+    });
+    issues.forEach(issue => {
+        const li = document.createElement('li');
+        li.textContent = issue;
+        issuesList.appendChild(li);
+    });
+}
+
+function previewDoc(idx) {
+    // Simple alert for screen 2
+    alert('Preview: ' + MOCK_DATA.documents[idx].filename + '\n(Full view available in Screen 3)');
+}
+
+// ============================================================
+// DUPLICATES MODAL
+// ============================================================
+function openDuplicatesModal() {
+    const modal = document.getElementById('modal-duplicates');
+    const container = document.getElementById('dup-pairs-container');
+    container.innerHTML = '';
+
+    MOCK_DATA.duplicates.forEach((dup, idx) => {
+        const pairDiv = document.createElement('div');
+        pairDiv.className = 'dup-pair';
+        pairDiv.innerHTML = `
+            <div class="dup-pair-header">
+                <span><strong>Pair ${idx + 1}</strong></span>
+                <span>Similarity: <strong>${dup.similarity}%</strong> | Type: ${dup.type === 'identical' ? 'Identical File' : 'Quality Difference'}</span>
+            </div>
+            <div class="dup-pair-files">
+                <div class="dup-file-card selected" onclick="selectDupFile(this)">
+                    <div class="file-icon">&#128196;</div>
+                    <div class="file-name">${dup.doc1}</div>
+                    <div class="file-meta">Original | 245 KB</div>
+                </div>
+                <div class="dup-file-card" onclick="selectDupFile(this)">
+                    <div class="file-icon">&#128196;</div>
+                    <div class="file-name">${dup.doc2}</div>
+                    <div class="file-meta">Duplicate | 243 KB</div>
+                </div>
+            </div>
+            <div class="dup-radios">
+                <label><input type="radio" name="dup-${idx}" value="first" checked> Keep First</label>
+                <label><input type="radio" name="dup-${idx}" value="second"> Keep Second</label>
+                <label><input type="radio" name="dup-${idx}" value="both"> Keep Both</label>
+            </div>
+            <div class="dup-recommendation">&#128161; System Recommendation: Keep First (identical file)</div>
+        `;
+        container.appendChild(pairDiv);
+    });
+
+    modal.classList.add('open');
+}
+
+function selectDupFile(el) {
+    el.parentElement.querySelectorAll('.dup-file-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+}
+
+function closeDuplicatesModal() {
+    document.getElementById('modal-duplicates').classList.remove('open');
+}
+
+function applyDuplicateDecisions() {
+    closeDuplicatesModal();
+    // Visual feedback - mark duplicate row
+    const dupRows = document.querySelectorAll('.row-duplicate');
+    dupRows.forEach(row => {
+        row.style.opacity = '0.4';
+        row.style.textDecoration = 'line-through';
+    });
+}
+
+// ============================================================
+// SCREEN 3: 3-PANEL WORK SCREEN
+// ============================================================
+function initScreen3() {
+    buildDocList();
+    buildForm1301();
+    buildComparison();
+    if (MOCK_DATA.documents.length > 0) {
+        selectDoc(0);
+    }
+}
+
+function buildDocList() {
+    const list = document.getElementById('doc-list');
+    list.innerHTML = '';
+
+    const groups = {};
+    MOCK_DATA.documents.forEach((doc, idx) => {
+        if (doc.isDuplicate) return; // Skip duplicates
+        const cat = doc.type || 'unidentified';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push({ ...doc, idx });
+    });
+
+    const groupConfig = {
+        salary: { label: 'Salary', icon: '&#10003;', color: 'var(--success)' },
+        vehicle: { label: 'Vehicle', icon: '&#10003;', color: 'var(--success)' },
+        deductions: { label: 'Deductions', icon: '&#10003;', color: 'var(--success)' },
+        unidentified: { label: 'Review Needed', icon: '&#10067;', color: 'var(--danger)' }
+    };
+
+    for (const [cat, docs] of Object.entries(groups)) {
+        const config = groupConfig[cat] || { label: cat, icon: '&#128196;', color: '#999' };
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'doc-group';
+        groupDiv.setAttribute('data-type', cat);
+
+        const totalAmount = docs.reduce((sum, d) => sum + (d.mainAmount || 0), 0);
+        groupDiv.innerHTML = `
+            <div class="doc-group-header">
+                <span class="group-icon" style="color:${config.color}">${config.icon}</span>
+                ${config.label} (${docs.length})
+                ${totalAmount > 0 ? ' &mdash; ' + formatCurrency(totalAmount) : ''}
+            </div>
+        `;
+
+        docs.forEach(doc => {
+            const item = document.createElement('div');
+            item.className = 'doc-item' + (doc.status === 'error' ? ' text-danger' : '');
+            item.setAttribute('data-idx', doc.idx);
+            item.onclick = () => selectDoc(doc.idx);
+            item.innerHTML = `
+                <span class="doc-name">${escapeHtml(doc.filename)}</span>
+                <span class="doc-amount">${doc.mainAmount > 0 ? formatCurrency(doc.mainAmount) : '&mdash;'}</span>
+            `;
+            groupDiv.appendChild(item);
+        });
+
+        list.appendChild(groupDiv);
+    }
+
+    // Show removed duplicates
+    const dups = MOCK_DATA.documents.filter(d => d.isDuplicate);
+    if (dups.length > 0) {
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'doc-group';
+        groupDiv.innerHTML = `<div class="doc-group-header"><span class="group-icon" style="color:#999">&#128465;</span> Removed (${dups.length}) &mdash; duplicate</div>`;
+        dups.forEach(doc => {
+            const item = document.createElement('div');
+            item.className = 'doc-item removed';
+            item.innerHTML = `<span class="doc-name">${escapeHtml(doc.filename)}</span>`;
+            groupDiv.appendChild(item);
+        });
+        list.appendChild(groupDiv);
+    }
+}
+
+function filterDocList() {
+    const search = document.getElementById('doc-search').value.toLowerCase();
+    const filter = document.getElementById('doc-filter').value;
+
+    document.querySelectorAll('.doc-group').forEach(group => {
+        const groupType = group.getAttribute('data-type');
+        let groupVisible = (filter === 'all' || filter === groupType);
+
+        group.querySelectorAll('.doc-item').forEach(item => {
+            const name = item.querySelector('.doc-name').textContent.toLowerCase();
+            const matchSearch = !search || name.includes(search);
+            const show = groupVisible && matchSearch;
+            item.style.display = show ? '' : 'none';
+        });
+
+        // Hide group header if no visible items
+        const visibleItems = group.querySelectorAll('.doc-item:not([style*="display: none"])');
+        group.style.display = visibleItems.length > 0 || (filter === 'all' && !search) ? '' : 'none';
+    });
+}
+
+function selectDoc(idx) {
+    selectedDocIndex = idx;
+    const doc = MOCK_DATA.documents[idx];
+
+    // Highlight in list
+    document.querySelectorAll('.doc-item').forEach(item => item.classList.remove('active'));
+    const activeItem = document.querySelector(`.doc-item[data-idx="${idx}"]`);
+    if (activeItem) activeItem.classList.add('active');
+
+    // PDF viewer
+    document.getElementById('pdf-filename').textContent = doc.filename;
+    const viewer = document.getElementById('pdf-viewer');
+    viewer.style.background = doc.filename.endsWith('.jpg') ? '#d7ccc8' : '#e8e8e8';
+
+    // Extracted data
+    buildExtractedData(doc);
+
+    // Highlight corresponding 1301 sections
+    highlightForm1301(doc);
+}
+
+function navDoc(direction) {
+    const activeDocs = MOCK_DATA.documents.filter(d => !d.isDuplicate);
+    const currentActiveIdx = activeDocs.findIndex(d => d.id === selectedDocIndex);
+    let newIdx = currentActiveIdx + direction;
+    if (newIdx < 0) newIdx = activeDocs.length - 1;
+    if (newIdx >= activeDocs.length) newIdx = 0;
+    selectDoc(activeDocs[newIdx].id);
+}
+
+function buildExtractedData(doc) {
+    const container = document.getElementById('extract-content');
+
+    if (!doc.extracted || Object.keys(doc.extracted).length === 0) {
+        container.innerHTML = '<p class="text-muted text-center mt-16">No data extracted for this document</p>';
+        return;
+    }
+
+    let fieldsHtml = '';
+    const fieldLabels = {
+        gross_salary: { label: 'Gross Salary', code: '2(a)' },
+        tax_deducted: { label: 'Tax Withheld', code: 'Credit' },
+        social_security: { label: 'National Insurance', code: 'Deduction' },
+        pension: { label: 'Pension', code: 'Deduction' },
+        employer: { label: 'Employer', code: '' },
+        amount: { label: 'Amount', code: '' },
+        supplier: { label: 'Supplier', code: '' },
+        date: { label: 'Date', code: '' },
+        fund: { label: 'Fund', code: '' },
+        org: { label: 'Organization', code: '' }
+    };
+
+    for (const [key, value] of Object.entries(doc.extracted)) {
+        const config = fieldLabels[key] || { label: key, code: '' };
+        const isModified = modifiedFields.has(doc.id + '-' + key);
+        const isNumber = typeof value === 'number';
+
+        fieldsHtml += `
+            <tr class="${isModified ? 'modified' : ''}" id="field-row-${doc.id}-${key}">
+                <td>${config.label}</td>
+                <td class="amount-display">${isNumber ? formatCurrency(value) : escapeHtml(String(value))}</td>
+                <td>
+                    <input type="${isNumber ? 'number' : 'text'}"
+                           value="${value}"
+                           onchange="onFieldChange(${doc.id}, '${key}', this.value)"
+                           onclick="event.stopPropagation()">
+                </td>
+                <td>${config.code ? '<span class=\'extract-section-code\'>' + config.code + '</span>' : ''}</td>
+            </tr>
+        `;
+    }
+
+    container.innerHTML = `
+        <table class="extract-table">
+            <thead>
+                <tr>
+                    <th>Field</th>
+                    <th>System Value</th>
+                    <th>Final Value</th>
+                    <th>1301 Section</th>
+                </tr>
+            </thead>
+            <tbody>${fieldsHtml}</tbody>
+        </table>
+    `;
+}
+
+function onFieldChange(docId, key, newValue) {
+    modifiedFields.add(docId + '-' + key);
+    const row = document.getElementById('field-row-' + docId + '-' + key);
+    if (row) row.classList.add('modified');
+
+    // Show learn toast
+    const toast = document.getElementById('learn-toast');
+    toast.classList.add('visible');
+    setTimeout(() => toast.classList.remove('visible'), 2000);
+
+    // Update the value in mock data
+    const doc = MOCK_DATA.documents.find(d => d.id === docId);
+    if (doc && doc.extracted) {
+        const numVal = parseFloat(newValue);
+        doc.extracted[key] = isNaN(numVal) ? newValue : numVal;
+    }
+
+    // Refresh form 1301
+    buildForm1301();
+}
+
+function highlightForm1301(doc) {
+    // Remove all highlights
+    document.querySelectorAll('.form1301-section').forEach(s => s.classList.remove('highlight'));
+
+    // Add highlights for this doc's form1301 codes
+    if (doc.form1301) {
+        doc.form1301.forEach(entry => {
+            const section = document.querySelector(`.form1301-section[data-code="${entry.code}"]`);
+            if (section) {
+                section.classList.add('highlight');
+            }
+        });
+    }
+}
+
+// ============================================================
+// FORM 1301 PANEL
+// ============================================================
+function buildForm1301() {
+    const list = document.getElementById('form1301-list');
+    list.innerHTML = '';
+
+    // Aggregate amounts by code
+    const sections = {};
+    MOCK_DATA.documents.forEach(doc => {
+        if (doc.isDuplicate) return;
+        if (!doc.form1301) return;
+        doc.form1301.forEach(entry => {
+            if (!sections[entry.code]) {
+                sections[entry.code] = { code: entry.code, field: entry.field, amount: 0, docs: [] };
+            }
+            sections[entry.code].amount += entry.amount;
+            sections[entry.code].docs.push(doc.filename);
+        });
+    });
+
+    for (const [code, data] of Object.entries(sections)) {
+        const div = document.createElement('div');
+        div.className = 'form1301-section';
+        div.setAttribute('data-code', code);
+
+        const uniqueDocs = [...new Set(data.docs)];
+        div.innerHTML = `
+            <div class="form1301-header" onclick="toggleForm1301Detail('${code}')">
+                <span class="form1301-code">[${code}]</span>
+                <span class="form1301-name">${data.field}</span>
+                <span>
+                    <span class="form1301-amount">${formatCurrency(data.amount)}</span>
+                    <span class="form1301-sources">${uniqueDocs.length} doc${uniqueDocs.length > 1 ? 's' : ''}</span>
+                </span>
+            </div>
+            <div class="form1301-detail" id="detail-${code}">
+                <ul>
+                    ${uniqueDocs.map(d => `<li><span>${escapeHtml(d)}</span></li>`).join('')}
+                </ul>
+                <div class="form1301-actions">
+                    <button class="btn btn-success">&#10003; Approve</button>
+                    <button class="btn btn-outline">&#9998; Edit</button>
+                </div>
+            </div>
+        `;
+        list.appendChild(div);
+    }
+}
+
+function toggleForm1301Detail(code) {
+    const detail = document.getElementById('detail-' + code);
+    if (detail) detail.classList.toggle('open');
+}
+
+// ============================================================
+// COMPARISON SECTION
+// ============================================================
+function buildComparison() {
+    const container = document.getElementById('comparison-cards');
+    container.innerHTML = '';
+
+    const currentYear = {
+        salary: 180000,
+        vehicle: 28781 + 1200 + 890 + 950,
+        pension: 24000,
+        donations: 5000
+    };
+    const prev = MOCK_DATA.previousYear;
+
+    const items = [
+        { label: 'Salary', curr: currentYear.salary, prev: prev.salary },
+        { label: 'Vehicle', curr: currentYear.vehicle, prev: prev.vehicle },
+        { label: 'Pension', curr: currentYear.pension, prev: prev.pension },
+        { label: 'Donations', curr: currentYear.donations, prev: prev.donations }
+    ];
+
+    items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'comp-card';
+
+        let changeHtml = '';
+        if (item.prev === 0) {
+            changeHtml = '<span class="comp-change new">NEW!</span>';
+        } else {
+            const pct = ((item.curr - item.prev) / item.prev * 100).toFixed(1);
+            const sign = pct > 0 ? '+' : '';
+            changeHtml = `<span class="comp-change up">${sign}${pct}%</span>`;
+        }
+
+        card.innerHTML = `
+            <span>${item.label}: ${formatCurrency(item.prev)} &#8594; ${formatCurrency(item.curr)}</span>
+            ${changeHtml}
+        `;
+        container.appendChild(card);
+    });
+}
+
+function showCompAlerts() {
+    alert('Alerts:\n1. Salary increased by 9.1% - Normal\n2. Vehicle expenses are new in 2024 - Review needed');
+}
+
+// ============================================================
+// SCREEN 4: FINAL SUMMARY
+// ============================================================
+function initScreen4() {
+    const name = document.getElementById('inp-client-name').value || MOCK_DATA.client.name;
+    const year = document.getElementById('inp-tax-year').value || MOCK_DATA.client.taxYear;
+    document.getElementById('final-client-info').textContent = name + ' | Tax Year ' + year;
+
+    buildMappingTable();
+    buildTotals();
+    buildFinalAlerts();
+    buildFolderTree();
+}
+
+function buildMappingTable() {
+    const tbody = document.getElementById('mapping-body');
+    tbody.innerHTML = '';
+
+    let docNum = 0;
+    MOCK_DATA.documents.forEach(doc => {
+        if (doc.isDuplicate) return;
+        docNum++;
+
+        if (doc.form1301 && doc.form1301.length > 0) {
+            doc.form1301.forEach((entry, i) => {
+                const tr = document.createElement('tr');
+                tr.className = i === 0 ? 'doc-row' : 'sub-row';
+
+                const isModified = modifiedFields.has(doc.id + '-' + Object.keys(doc.extracted || {})[0]);
+                let statusHtml = '<span class="status-icon text-success">&#10003;</span>';
+                if (doc.status === 'warn') statusHtml = '<span class="status-icon text-warning">&#9888;</span>';
+                if (doc.status === 'error') statusHtml = '<span class="status-icon text-danger">&#10008;</span>';
+                if (isModified) statusHtml = '<span class="status-icon text-warning">&#10003; Corrected</span>';
+
+                tr.innerHTML = `
+                    <td>${i === 0 ? docNum : ''}</td>
+                    <td style="direction:ltr; text-align:right;">${i === 0 ? escapeHtml(doc.filename) : ''}</td>
+                    <td>${i === 0 ? escapeHtml(doc.typeLabel) : ''}</td>
+                    <td><span class="extract-section-code">[${entry.code}]</span></td>
+                    <td>${entry.field}</td>
+                    <td class="amount-display">${formatCurrency(entry.amount)}</td>
+                    <td>${statusHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } else {
+            const tr = document.createElement('tr');
+            tr.className = 'doc-row';
+            tr.innerHTML = `
+                <td>${docNum}</td>
+                <td style="direction:ltr; text-align:right;">${escapeHtml(doc.filename)}</td>
+                <td>${escapeHtml(doc.typeLabel)}</td>
+                <td>&mdash;</td>
+                <td>&mdash;</td>
+                <td>&mdash;</td>
+                <td><span class="status-icon text-danger">&#10008; Not mapped</span></td>
+            `;
+            tbody.appendChild(tr);
+        }
+    });
+}
+
+function buildTotals() {
+    let totalIncome = 180000; // salary
+    let totalTax = 42000;
+    let totalDeductions = 8200 + 24000; // social security + pension
+
+    document.getElementById('total-income').textContent = formatCurrency(totalIncome);
+    document.getElementById('total-tax').textContent = formatCurrency(totalTax);
+    document.getElementById('total-deductions').textContent = formatCurrency(totalDeductions);
+}
+
+function buildFinalAlerts() {
+    const container = document.getElementById('final-alerts');
+    container.innerHTML = `
+        <div class="alert-item alert-red">
+            <span class="alert-icon">&#128308;</span>
+            <span>Unidentified document &mdash; requires manual classification</span>
+        </div>
+        <div class="alert-item alert-yellow">
+            <span class="alert-icon">&#128992;</span>
+            <span>Donation receipt &mdash; low confidence, needs review</span>
+        </div>
+        <div class="alert-item alert-green">
+            <span class="alert-icon">&#128994;</span>
+            <span>Vehicle expenses are new in 2024 &mdash; not present in previous year</span>
+        </div>
+    `;
+}
+
+function buildFolderTree() {
+    const tree = document.getElementById('folder-tree');
+    tree.innerHTML = `
+<span class="folder">Processed/</span>
+<span class="folder">  &#9500;&#9472;&#9472; Approved_Documents/</span> <span class="count">(7 files)</span>
+<span class="file">  &#9474;   &#9500;&#9472;&#9472; Form_106.pdf</span>
+<span class="file">  &#9474;   &#9500;&#9472;&#9472; Pension_Approval.pdf</span>
+<span class="file">  &#9474;   &#9500;&#9472;&#9472; Invoice_Shloma.pdf</span>
+<span class="file">  &#9474;   &#9500;&#9472;&#9472; Fuel_January.pdf</span>
+<span class="file">  &#9474;   &#9500;&#9472;&#9472; Fuel_February.pdf</span>
+<span class="file">  &#9474;   &#9500;&#9472;&#9472; Fuel_March.jpg</span>
+<span class="file">  &#9474;   &#9492;&#9472;&#9472; Donation_Receipt.pdf</span>
+<span class="folder">  &#9500;&#9472;&#9472; Removed/</span> <span class="count">(2 files)</span>
+<span class="file">  &#9474;   &#9500;&#9472;&#9472; Invoice_Shloma_2.pdf</span>
+<span class="file">  &#9474;   &#9492;&#9472;&#9472; IMG_0234.jpg</span>
+<span class="folder">  &#9500;&#9472;&#9472; Needs_Attention/</span> <span class="count">(1 file)</span>
+<span class="file">  &#9474;   &#9492;&#9472;&#9472; Unknown_Document.pdf</span>
+<span class="file">  &#9492;&#9472;&#9472; Processing_Log.txt</span>
+    `.split('\n').join('<br>');
+}
+
+// ============================================================
+// SCREEN 4: ACTIONS
+// ============================================================
+function exportPDF() {
+    alert('PDF Export\n\nThe report will be exported as PDF.\n(This feature will be implemented in a future version)');
+}
+
+function organizeFolders() {
+    const tree = document.getElementById('folder-tree');
+    tree.style.border = '2px solid var(--success)';
+    tree.style.transition = 'border 0.3s';
+    setTimeout(() => { tree.style.border = 'none'; }, 2000);
+    alert('Folders organized successfully!\n\nFiles have been copied to the output folder structure.');
+}
+
+function saveDraft() {
+    try {
+        localStorage.setItem('report_draft', JSON.stringify({
+            client: {
+                name: document.getElementById('inp-client-name').value,
+                id: document.getElementById('inp-client-id').value,
+                year: document.getElementById('inp-tax-year').value
+            },
+            timestamp: new Date().toISOString(),
+            modifiedFields: Array.from(modifiedFields)
+        }));
+        alert('Draft saved successfully!');
+    } catch (e) {
+        alert('Error saving draft: ' + e.message);
+    }
+}
+
+function startNewClient() {
+    if (confirm('Start with a new client? All unsaved data will be lost.')) {
+        location.reload();
+    }
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function formatCurrency(n) {
+    if (!n || isNaN(n)) return '0';
+    return new Intl.NumberFormat('en-IL', { style: 'currency', currency: 'ILS', maximumFractionDigits: 0 }).format(n);
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+</script>
+</body>
+</html>

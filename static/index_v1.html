@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1301 - Tax Reports System</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a2e;
+            direction: rtl;
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 24px 32px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .header h1 { font-size: 1.8em; margin-bottom: 16px; }
+        .client-fields {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .client-fields label {
+            font-size: 0.85em;
+            opacity: 0.8;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .client-fields input {
+            padding: 8px 12px;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 6px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 0.95em;
+            direction: rtl;
+        }
+        .client-fields input::placeholder { color: rgba(255,255,255,0.5); }
+        .client-fields input:focus {
+            outline: none;
+            border-color: #4fc3f7;
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* Section cards */
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .section h2 {
+            font-size: 1.2em;
+            color: #1a1a2e;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e8eaf6;
+        }
+
+        /* Upload zone */
+        .upload-zone {
+            border: 3px dashed #b0bec5;
+            border-radius: 12px;
+            padding: 48px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #42a5f5;
+            background: #e3f2fd;
+        }
+        .upload-zone .icon { font-size: 3em; margin-bottom: 12px; }
+        .upload-zone p { color: #78909c; font-size: 1.1em; }
+        .upload-zone .hint { font-size: 0.85em; color: #b0bec5; margin-top: 8px; }
+        #file-input { display: none; }
+        .btn-upload {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 10px 24px;
+            background: #1a1a2e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        .btn-upload:hover { background: #16213e; }
+
+        /* Progress bar */
+        .progress-container {
+            display: none;
+            margin-top: 16px;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #42a5f5, #1a1a2e);
+            border-radius: 4px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+        .progress-text {
+            text-align: center;
+            margin-top: 8px;
+            color: #546e7a;
+            font-size: 0.9em;
+        }
+
+        /* Results table */
+        .results-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .results-table th {
+            background: #f5f5f5;
+            padding: 12px 16px;
+            text-align: right;
+            font-weight: 600;
+            color: #546e7a;
+            font-size: 0.85em;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .results-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+        }
+        .results-table tbody tr {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .results-table tbody tr:hover { background: #f5f7fa; }
+
+        /* Status colors */
+        .status-ok { background: #e8f5e9 !important; }
+        .status-ok td:first-child { border-right: 4px solid #4caf50; }
+        .status-warn { background: #fff8e1 !important; }
+        .status-warn td:first-child { border-right: 4px solid #ff9800; }
+        .status-error { background: #fce4ec !important; }
+        .status-error td:first-child { border-right: 4px solid #e53935; }
+        .status-processing { background: #e3f2fd !important; }
+        .status-processing td:first-child { border-right: 4px solid #42a5f5; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        .badge-ok { background: #c8e6c9; color: #2e7d32; }
+        .badge-warn { background: #fff3e0; color: #e65100; }
+        .badge-error { background: #ffcdd2; color: #c62828; }
+
+        .amount { font-weight: 700; font-family: monospace; font-size: 1.05em; }
+
+        /* Detail panel */
+        .detail-panel {
+            display: none;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 8px 0 12px;
+        }
+        .detail-panel.open { display: block; }
+        .detail-panel h3 { margin-bottom: 12px; color: #37474f; }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .detail-table th {
+            text-align: right;
+            padding: 8px 12px;
+            background: #eceff1;
+            font-size: 0.85em;
+            color: #546e7a;
+        }
+        .detail-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #eceff1;
+        }
+        .detail-table input {
+            width: 150px;
+            padding: 6px 10px;
+            border: 1px solid #cfd8dc;
+            border-radius: 4px;
+            text-align: left;
+            direction: ltr;
+            font-family: monospace;
+        }
+        .detail-table input:focus {
+            outline: none;
+            border-color: #42a5f5;
+        }
+
+        /* Manual classify dropdown */
+        .classify-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 12px;
+        }
+        .classify-controls select {
+            padding: 8px 12px;
+            border: 1px solid #cfd8dc;
+            border-radius: 6px;
+            font-size: 0.95em;
+            direction: rtl;
+        }
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: #1a1a2e; color: white; }
+        .btn-success { background: #4caf50; color: white; }
+        .btn-danger { background: #e53935; color: white; }
+
+        /* Summary table */
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .summary-table th {
+            text-align: right;
+            padding: 10px 14px;
+            background: #1a1a2e;
+            color: white;
+            font-size: 0.9em;
+        }
+        .summary-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .summary-table .total-row {
+            background: #e8eaf6;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        /* Alerts */
+        .alert-item {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .alert-critical { background: #ffebee; border-right: 4px solid #e53935; }
+        .alert-high { background: #fff3e0; border-right: 4px solid #ff9800; }
+        .alert-medium { background: #fff8e1; border-right: 4px solid #ffc107; }
+        .alert-low { background: #e3f2fd; border-right: 4px solid #42a5f5; }
+        .alert-icon { font-size: 1.2em; }
+        .alert-text { flex: 1; }
+        .alert-severity { font-size: 0.8em; font-weight: 600; opacity: 0.7; }
+
+        .no-data {
+            text-align: center;
+            color: #b0bec5;
+            padding: 32px;
+            font-size: 1.1em;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e0e0e0;
+            border-top-color: #42a5f5;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>1301 - Tax Reports System</h1>
+        <div class="client-fields">
+            <div>
+                <label>Full Name</label>
+                <input type="text" id="client-name" placeholder="Israel Israeli">
+            </div>
+            <div>
+                <label>ID Number</label>
+                <input type="text" id="client-id" placeholder="123456789" maxlength="9" style="direction:ltr;">
+            </div>
+            <div>
+                <label>Tax Year</label>
+                <input type="number" id="tax-year" placeholder="2024" value="2024" style="direction:ltr; width:80px;">
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 1: UPLOAD -->
+    <div class="section">
+        <h2>Upload Documents</h2>
+        <div class="upload-zone" id="upload-zone">
+            <div class="icon">+</div>
+            <p>Drag & Drop files here</p>
+            <p class="hint">PDF, JPG, PNG | up to 30 files per upload</p>
+            <button class="btn-upload" onclick="document.getElementById('file-input').click()">Select Files</button>
+            <input type="file" id="file-input" multiple accept=".pdf,.jpg,.jpeg,.png">
+        </div>
+        <div class="progress-container" id="progress-container">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text" id="progress-text"></div>
+        </div>
+    </div>
+
+    <!-- SECTION 2: RESULTS TABLE -->
+    <div class="section" id="results-section" style="display:none;">
+        <h2>Results (<span id="results-count">0</span> files)</h2>
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>File</th>
+                    <th>Document Type</th>
+                    <th>Confidence</th>
+                    <th>Main Amount</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+        </table>
+    </div>
+
+    <!-- SECTION 3: SUMMARY -->
+    <div class="section" id="summary-section" style="display:none;">
+        <h2>Form 1301 Summary</h2>
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th>Form 1301 Section</th>
+                    <th>Source</th>
+                    <th>Amount</th>
+                    <th>Document</th>
+                </tr>
+            </thead>
+            <tbody id="summary-body"></tbody>
+        </table>
+    </div>
+
+    <!-- SECTION 4: VALIDATION -->
+    <div class="section" id="validation-section" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h2 style="margin-bottom:0; border-bottom:none; padding-bottom:0;">Alerts</h2>
+            <button class="btn btn-primary" onclick="runValidation()">Run Validation</button>
+        </div>
+        <div id="alerts-container">
+            <div class="no-data">Click "Run Validation" to check the report</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+    documents: [], // {document_id, filename, type, confidence, extracted_data, status}
+};
+
+// Field mapping: type -> [{key, label, section1301}]
+const FIELD_MAP = {
+    'Form 106': [
+        {key: 'employer_name', label: 'Employer', section: 'Employer Details', isCurrency: false},
+        {key: 'gross_salary', label: 'Gross Salary', section: 'Section 2(a) - Employment Income', isCurrency: true},
+        {key: 'net_salary', label: 'Net Salary', section: 'Net (Informational)', isCurrency: true},
+        {key: 'tax_deducted', label: 'Tax Withheld', section: 'Credit - Tax Withheld at Source', isCurrency: true},
+        {key: 'social_security', label: 'National Insurance', section: 'Deductions - National Insurance', isCurrency: true},
+        {key: 'pension_contribution', label: 'Pension', section: 'Deductions - Pension/Provident', isCurrency: true},
+    ],
+    'Capital Market': [
+        {key: 'capital_gains', label: 'Capital Gains', section: 'Section 4 - Capital Gains', isCurrency: true},
+        {key: 'dividends', label: 'Dividends', section: 'Section 2(d) - Dividends', isCurrency: true},
+        {key: 'interest_income', label: 'Interest', section: 'Section 2(d) - Interest', isCurrency: true},
+        {key: 'tax_deducted', label: 'Tax Withheld', section: 'Credit - Tax Withheld at Source', isCurrency: true},
+    ],
+    'Rent Income': [
+        {key: 'monthly_rent', label: 'Monthly Rent', section: 'Monthly Amount', isCurrency: true},
+        {key: 'annual_rent', label: 'Annual Rent', section: 'Section 2(z) - Rent Income', isCurrency: true},
+        {key: 'property_address', label: 'Property Address', section: 'Property Details', isCurrency: false},
+        {key: 'tenant_name', label: 'Tenant', section: 'Tenant Details', isCurrency: false},
+    ],
+    'Foreign Income': [
+        {key: 'foreign_income', label: 'Foreign Amount', section: 'Original Currency Amount', isCurrency: true},
+        {key: 'currency', label: 'Currency', section: 'Currency Type', isCurrency: false},
+        {key: 'income_in_ils', label: 'Amount in ILS', section: 'Section 3 - Foreign Income', isCurrency: true},
+        {key: 'foreign_tax_paid', label: 'Foreign Tax Paid', section: 'Form 1324 - Foreign Tax Credit', isCurrency: true},
+    ],
+    'Business P&L': [
+        {key: 'total_revenue', label: 'Total Revenue', section: 'Section 2(1) - Business Income', isCurrency: true},
+        {key: 'total_expenses', label: 'Total Expenses', section: 'Appendix - Deductible Expenses', isCurrency: true},
+        {key: 'net_profit', label: 'Net Profit', section: 'Section 2(1) - Taxable Income', isCurrency: true},
+        {key: 'vat_paid', label: 'VAT', section: 'VAT Report', isCurrency: true},
+    ],
+};
+
+// Hebrew type names to English keys
+const TYPE_HE_TO_KEY = {
+    '\u05D8\u05D5\u05E4\u05E1 106': 'Form 106',
+    '\u05E9\u05D5\u05E7 \u05D4\u05D5\u05DF': 'Capital Market',
+    '\u05E9\u05DB\u05E8 \u05D3\u05D9\u05E8\u05D4': 'Rent Income',
+    '\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA \u05DE\u05D7\u05D5"\u05DC': 'Foreign Income',
+    '\u05E8\u05D5\u05D5\u05D7 \u05D5\u05D4\u05E4\u05E1\u05D3 \u05E2\u05E1\u05E7\u05D9': 'Business P&L',
+};
+
+const TYPE_KEY_TO_HE = {};
+for (const [he, en] of Object.entries(TYPE_HE_TO_KEY)) TYPE_KEY_TO_HE[en] = he;
+
+const DOC_TYPES_HE = Object.keys(TYPE_HE_TO_KEY);
+
+// Section 1301 mapping for summary
+const SECTION_1301_MAP = {
+    'Form 106': {section: '\u05E1\u05E2\u05D9\u05E3 2(\u05D0) - \u05D4\u05DB\u05E0\u05E1\u05EA \u05E2\u05D1\u05D5\u05D3\u05D4', amountKey: 'gross_salary'},
+    'Capital Market': {section: '\u05E1\u05E2\u05D9\u05E3 4 - \u05E8\u05D5\u05D5\u05D7 \u05D4\u05D5\u05DF / \u05E1\u05E2\u05D9\u05E3 2(\u05D3)', amountKey: 'amount'},
+    'Rent Income': {section: '\u05E1\u05E2\u05D9\u05E3 2(\u05D6) - \u05D4\u05DB\u05E0\u05E1\u05D4 \u05DE\u05E9\u05DB\u05D9\u05E8\u05D5\u05EA', amountKey: 'annual_rent'},
+    'Foreign Income': {section: '\u05E1\u05E2\u05D9\u05E3 3 - \u05D4\u05DB\u05E0\u05E1\u05D5\u05EA \u05DE\u05D7\u05D5"\u05DC', amountKey: 'income_in_ils'},
+    'Business P&L': {section: '\u05E1\u05E2\u05D9\u05E3 2(1) - \u05D4\u05DB\u05E0\u05E1\u05D4 \u05DE\u05E2\u05E1\u05E7', amountKey: 'net_profit'},
+};
+
+// ============================================================
+// UPLOAD HANDLING
+// ============================================================
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+
+uploadZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    uploadZone.classList.add('dragover');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+
+async function handleFiles(fileList) {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    document.getElementById('results-section').style.display = '';
+    document.getElementById('summary-section').style.display = '';
+    document.getElementById('validation-section').style.display = '';
+
+    const progressContainer = document.getElementById('progress-container');
+    const progressFill = document.getElementById('progress-fill');
+    const progressText = document.getElementById('progress-text');
+    progressContainer.style.display = '';
+
+    for (let i = 0; i < files.length; i++) {
+        progressFill.style.width = ((i / files.length) * 100) + '%';
+        progressText.textContent = `Processing ${i + 1} of ${files.length}...`;
+
+        const idx = state.documents.length;
+        state.documents.push({
+            document_id: null,
+            filename: files[i].name,
+            type: null,
+            typeKey: null,
+            confidence: 0,
+            extracted_data: null,
+            status: 'processing',
+        });
+        renderRow(idx);
+
+        try {
+            // Step 1: Upload
+            const formData = new FormData();
+            formData.append('file', files[i]);
+            const uploadResp = await fetch('/api/documents/upload', {method: 'POST', body: formData});
+            const uploadData = await uploadResp.json();
+            state.documents[idx].document_id = uploadData.document_id;
+
+            // Step 2: Process OCR + classify + extract
+            const processResp = await fetch(`/api/ocr/process/${encodeURIComponent(uploadData.document_id)}`, {method: 'POST'});
+            if (!processResp.ok) {
+                const err = await processResp.json();
+                throw new Error(err.detail || 'Processing failed');
+            }
+            const processData = await processResp.json();
+
+            const heType = processData.document_type;
+            const typeKey = TYPE_HE_TO_KEY[heType] || null;
+            const conf = processData.classification_confidence || 0;
+
+            state.documents[idx].type = heType;
+            state.documents[idx].typeKey = typeKey;
+            state.documents[idx].confidence = conf;
+            state.documents[idx].extracted_data = processData.extracted_data;
+
+            if (!typeKey || heType === '\u05DC\u05D0 \u05DE\u05D6\u05D5\u05D4\u05D4' || conf < 0.3) {
+                state.documents[idx].status = 'error';
+            } else if (conf < 0.7) {
+                state.documents[idx].status = 'warn';
+            } else {
+                state.documents[idx].status = 'ok';
+            }
+        } catch (err) {
+            state.documents[idx].status = 'error';
+            state.documents[idx].type = 'Error: ' + err.message;
+        }
+
+        renderRow(idx);
+    }
+
+    progressFill.style.width = '100%';
+    progressText.textContent = `Done! ${files.length} files processed.`;
+    updateSummary();
+    updateResultsCount();
+}
+
+// ============================================================
+// RENDERING
+// ============================================================
+function renderRow(idx) {
+    const doc = state.documents[idx];
+    const tbody = document.getElementById('results-body');
+
+    // Remove existing row + detail panel if any
+    const existingRow = document.getElementById(`row-${idx}`);
+    const existingDetail = document.getElementById(`detail-${idx}`);
+    if (existingRow) existingRow.remove();
+    if (existingDetail) existingDetail.remove();
+
+    const tr = document.createElement('tr');
+    tr.id = `row-${idx}`;
+    tr.className = `status-${doc.status}`;
+    tr.onclick = () => toggleDetail(idx);
+
+    const amount = doc.extracted_data ? (doc.extracted_data.amount || 0) : 0;
+    const confPct = (doc.confidence * 100).toFixed(0);
+
+    let statusBadge = '';
+    if (doc.status === 'processing') {
+        statusBadge = '<span class="spinner"></span> Processing...';
+    } else if (doc.status === 'ok') {
+        statusBadge = '<span class="badge badge-ok">Identified</span>';
+    } else if (doc.status === 'warn') {
+        statusBadge = '<span class="badge badge-warn">Low Confidence</span>';
+    } else {
+        statusBadge = '<span class="badge badge-error">Manual Classification Required</span>';
+    }
+
+    const typeName = doc.typeKey || doc.type || '-';
+
+    tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${escapeHtml(doc.filename)}</td>
+        <td>${escapeHtml(typeName)}</td>
+        <td>${doc.status === 'processing' ? '-' : confPct + '%'}</td>
+        <td class="amount">${amount > 0 ? formatCurrency(amount) : '-'}</td>
+        <td>${statusBadge}</td>
+    `;
+
+    tbody.appendChild(tr);
+
+    // Create detail panel (hidden)
+    const detailTr = document.createElement('tr');
+    detailTr.id = `detail-${idx}`;
+    const detailTd = document.createElement('td');
+    detailTd.colSpan = 6;
+    detailTd.style.padding = '0';
+
+    const panel = document.createElement('div');
+    panel.className = 'detail-panel';
+    panel.id = `panel-${idx}`;
+    panel.innerHTML = buildDetailContent(idx);
+
+    detailTd.appendChild(panel);
+    detailTr.appendChild(detailTd);
+    tbody.appendChild(detailTr);
+}
+
+function buildDetailContent(idx) {
+    const doc = state.documents[idx];
+
+    // If unidentified, show classify controls
+    if (doc.status === 'error' || !doc.typeKey) {
+        return `
+            <h3>Manual Classification</h3>
+            <p>The system could not identify this document. Please select the type:</p>
+            <div class="classify-controls">
+                <select id="reclassify-select-${idx}">
+                    <option value="">-- Select Type --</option>
+                    ${DOC_TYPES_HE.map(t => `<option value="${t}">${t} (${TYPE_HE_TO_KEY[t]})</option>`).join('')}
+                    <option value="irrelevant">Not Relevant</option>
+                </select>
+                <button class="btn btn-primary" onclick="reclassify(${idx}); event.stopPropagation();">Classify</button>
+            </div>
+        `;
+    }
+
+    // Show extracted fields
+    const fields = FIELD_MAP[doc.typeKey] || [];
+    if (fields.length === 0 || !doc.extracted_data) {
+        return '<p>No data extracted for this document type.</p>';
+    }
+
+    let rows = fields.map(f => {
+        const val = doc.extracted_data[f.key] ?? '';
+        const displayVal = f.isCurrency && typeof val === 'number' ? formatNumber(val) : val;
+        return `
+            <tr>
+                <td>${f.section}</td>
+                <td>${f.label}</td>
+                <td>
+                    <input type="${f.isCurrency ? 'number' : 'text'}"
+                           value="${typeof val === 'number' ? val : escapeHtml(String(val))}"
+                           data-idx="${idx}" data-key="${f.key}"
+                           onchange="updateField(${idx}, '${f.key}', this.value); event.stopPropagation();"
+                           onclick="event.stopPropagation();">
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    return `
+        <h3>${doc.typeKey} - Extracted Fields</h3>
+        <table class="detail-table">
+            <thead>
+                <tr><th>Form 1301 Section</th><th>Field</th><th>Value</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <div style="margin-top:12px;">
+            <span style="color:#78909c; font-size:0.85em;">Click values to edit. Changes update the summary in real-time.</span>
+        </div>
+    `;
+}
+
+function toggleDetail(idx) {
+    const panel = document.getElementById(`panel-${idx}`);
+    if (panel) panel.classList.toggle('open');
+}
+
+function updateResultsCount() {
+    document.getElementById('results-count').textContent = state.documents.length;
+}
+
+// ============================================================
+// RECLASSIFY (manual override)
+// ============================================================
+async function reclassify(idx) {
+    const select = document.getElementById(`reclassify-select-${idx}`);
+    const newType = select.value;
+    if (!newType) return alert('Please select a document type.');
+
+    if (newType === 'irrelevant') {
+        state.documents[idx].status = 'ok';
+        state.documents[idx].type = 'Not Relevant';
+        state.documents[idx].typeKey = null;
+        state.documents[idx].confidence = 1;
+        renderRow(idx);
+        updateSummary();
+        return;
+    }
+
+    const docId = state.documents[idx].document_id;
+    if (!docId) return alert('No document ID - cannot reclassify.');
+
+    try {
+        const resp = await fetch(`/api/reclassify/${encodeURIComponent(docId)}?new_type=${encodeURIComponent(newType)}`, {method: 'POST'});
+        if (!resp.ok) throw new Error((await resp.json()).detail);
+        const data = await resp.json();
+
+        state.documents[idx].type = newType;
+        state.documents[idx].typeKey = TYPE_HE_TO_KEY[newType] || null;
+        state.documents[idx].confidence = 1.0;
+        state.documents[idx].extracted_data = data.extracted_data;
+        state.documents[idx].status = 'ok';
+
+        renderRow(idx);
+        updateSummary();
+    } catch (err) {
+        alert('Reclassification failed: ' + err.message);
+    }
+}
+
+// ============================================================
+// EDIT FIELD
+// ============================================================
+function updateField(idx, key, value) {
+    if (!state.documents[idx].extracted_data) return;
+    const numVal = parseFloat(value);
+    state.documents[idx].extracted_data[key] = isNaN(numVal) ? value : numVal;
+
+    // Recalculate amount
+    const doc = state.documents[idx];
+    const ed = doc.extracted_data;
+    if (doc.typeKey === 'Form 106') ed.amount = ed.gross_salary || 0;
+    else if (doc.typeKey === 'Capital Market') ed.amount = (ed.capital_gains || 0) + (ed.dividends || 0) + (ed.interest_income || 0);
+    else if (doc.typeKey === 'Rent Income') ed.amount = ed.annual_rent || 0;
+    else if (doc.typeKey === 'Foreign Income') ed.amount = ed.income_in_ils || 0;
+    else if (doc.typeKey === 'Business P&L') ed.amount = ed.net_profit || 0;
+
+    renderRow(idx);
+    // Re-open the detail panel
+    const panel = document.getElementById(`panel-${idx}`);
+    if (panel) panel.classList.add('open');
+    updateSummary();
+}
+
+// ============================================================
+// SUMMARY TABLE
+// ============================================================
+function updateSummary() {
+    const tbody = document.getElementById('summary-body');
+    tbody.innerHTML = '';
+
+    let totalIncome = 0;
+
+    state.documents.forEach((doc, idx) => {
+        if (!doc.typeKey || !doc.extracted_data || doc.type === 'Not Relevant') return;
+        const mapping = SECTION_1301_MAP[doc.typeKey];
+        if (!mapping) return;
+
+        const amount = doc.extracted_data[mapping.amountKey] || doc.extracted_data.amount || 0;
+        totalIncome += amount;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${mapping.section}</td>
+            <td>${doc.typeKey}</td>
+            <td class="amount">${formatCurrency(amount)}</td>
+            <td>${escapeHtml(doc.filename)}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    // Total row
+    const totalTr = document.createElement('tr');
+    totalTr.className = 'total-row';
+    totalTr.innerHTML = `
+        <td>Total Income</td>
+        <td></td>
+        <td class="amount">${formatCurrency(totalIncome)}</td>
+        <td></td>
+    `;
+    tbody.appendChild(totalTr);
+}
+
+// ============================================================
+// VALIDATION
+// ============================================================
+async function runValidation() {
+    const name = document.getElementById('client-name').value || 'Unknown';
+    const idNum = document.getElementById('client-id').value || '';
+    const taxYear = parseInt(document.getElementById('tax-year').value) || 2024;
+
+    const incomeItems = state.documents
+        .filter(d => d.typeKey && d.extracted_data && d.type !== 'Not Relevant')
+        .map((d, i) => ({
+            ...d.extracted_data,
+            income_type: d.type,
+            document_id: d.document_id,
+            item_id: `item_${i}`,
+        }));
+
+    const totalIncome = incomeItems.reduce((sum, item) => sum + (item.amount || 0), 0);
+
+    const reportData = {
+        name: name,
+        id_number: idNum,
+        tax_year: taxYear,
+        total_income: totalIncome,
+        income_items: incomeItems,
+        documents: state.documents.map(d => ({document_id: d.document_id, type: d.type})),
+    };
+
+    try {
+        const resp = await fetch('/api/validate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({report_data: reportData}),
+        });
+        const data = await resp.json();
+        renderAlerts(data.alerts || []);
+    } catch (err) {
+        alert('Validation error: ' + err.message);
+    }
+}
+
+function renderAlerts(alerts) {
+    const container = document.getElementById('alerts-container');
+    if (alerts.length === 0) {
+        container.innerHTML = '<div class="no-data" style="color:#4caf50;">No issues found. Report is ready!</div>';
+        return;
+    }
+
+    const severityMap = {
+        '\u05E7\u05E8\u05D9\u05D8\u05D9\u05EA': 'critical',
+        '\u05D2\u05D1\u05D5\u05D4\u05D4': 'high',
+        '\u05D1\u05D9\u05E0\u05D5\u05E0\u05D9\u05EA': 'medium',
+        '\u05E0\u05DE\u05D5\u05DB\u05D4': 'low',
+    };
+    const iconMap = {critical: '!', high: '!', medium: '?', low: 'i'};
+
+    container.innerHTML = alerts.map(a => {
+        const cls = severityMap[a.severity] || 'low';
+        return `
+            <div class="alert-item alert-${cls}">
+                <div class="alert-icon">${iconMap[cls]}</div>
+                <div class="alert-text">
+                    <div>${escapeHtml(a.message)}</div>
+                    <div class="alert-severity">${escapeHtml(a.severity)} | ${escapeHtml(a.alert_type)}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function formatCurrency(n) {
+    if (!n || isNaN(n)) return '-';
+    return new Intl.NumberFormat('he-IL', {style: 'currency', currency: 'ILS', maximumFractionDigits: 0}).format(n);
+}
+
+function formatNumber(n) {
+    if (!n || isNaN(n)) return '0';
+    return new Intl.NumberFormat('he-IL', {maximumFractionDigits: 0}).format(n);
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+</script>
+</body>
+</html>
